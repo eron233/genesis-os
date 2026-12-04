@@ -3,15 +3,17 @@ LD ?= ld
 GRUB_MKRESCUE ?= grub-mkrescue
 CFLAGS = -m64 -mcmodel=large -mno-red-zone -mgeneral-regs-only -fno-pie -fno-pic -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -ffreestanding -Wall -Wextra -Werror -O2 -Ikernel/include
 BUILD = build
-OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
+OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/boot_memory.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
 
-.PHONY: all check test iso run smoke clean
+.PHONY: all check test iso run smoke smoke-matrix clean
 all: $(BUILD)/genesis.elf
 $(BUILD):
 	mkdir -p $(BUILD)
 $(BUILD)/boot.o: boot/x86_64/boot.S | $(BUILD)
 	$(CC) -m64 -c -o $@ $<
-$(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h | $(BUILD)
+$(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h kernel/include/boot_memory.h | $(BUILD)
+	$(CC) $(CFLAGS) -c -o $@ $<
+$(BUILD)/boot_memory.o: kernel/src/boot_memory.c kernel/include/boot_memory.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/scheduler.o: kernel/src/scheduler.c kernel/include/scheduler.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
@@ -35,6 +37,8 @@ test: | $(BUILD)
 	./$(BUILD)/test_idt_gate
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_trap_frame.c -o $(BUILD)/test_trap_frame
 	./$(BUILD)/test_trap_frame
+	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_boot_memory.c kernel/src/boot_memory.c -o $(BUILD)/test_boot_memory
+	./$(BUILD)/test_boot_memory
 iso: $(BUILD)/genesis.iso
 $(BUILD)/genesis.iso: $(BUILD)/genesis.elf boot/grub/grub.cfg
 	mkdir -p $(BUILD)/iso-root/boot/grub
@@ -43,6 +47,8 @@ $(BUILD)/genesis.iso: $(BUILD)/genesis.elf boot/grub/grub.cfg
 	$(GRUB_MKRESCUE) -o $@ $(BUILD)/iso-root
 smoke: iso
 	python3 tools/qemu_smoke.py $(BUILD)/genesis.iso
+smoke-matrix: iso
+	@set -e; for mem in 128 256 512; do echo "QEMU: $$mem MiB"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --memory-mib $$mem; done
 run: iso
 	qemu-system-x86_64 -machine accel=tcg -boot d -cdrom $(BUILD)/genesis.iso -m 256M -display none -serial stdio -monitor none -no-reboot
 clean:

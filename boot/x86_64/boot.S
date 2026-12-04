@@ -73,6 +73,9 @@ long_mode_start:
     mov gs, ax
     mov rsp, offset stack_top
     and rsp, -16
+    cld
+    /* EBX conserva o endereco fisico da estrutura Multiboot1. */
+    mov edi, ebx
     call kernel_main
 halt_forever:
     cli

@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ import time
 MARKERS = (
     "GENESIS_BOOT_STAGE0: x86_64 long mode",
     "GENESIS_IDT_CHECK: OK",
+    "GENESIS_MEMORY_MAP_CHECK: OK",
     "GENESIS_SCHEDULER_CHECK: OK",
     "GENESIS_KERNEL_READY: stage0 exception bootstrap",
 )
@@ -26,11 +28,21 @@ def verify_markers(output: str) -> None:
     if "GENESIS_PANIC" in output or "CHECK: FAIL" in output:
         raise ValueError("Guest signaled panic or failed check")
 
-def smoke(iso: Path, seconds: float = 15) -> str:
+def verify_memory_report(output: str, memory_mib: int) -> None:
+    entries = re.findall(r"^GENESIS_MEMORY_MAP_ENTRIES: ([0-9]{1,8})\r?$", output, re.MULTILINE)
+    usable = re.findall(r"^GENESIS_MEMORY_MAP_USABLE_BYTES: ([0-9]{1,20})\r?$", output, re.MULTILINE)
+    if len(entries) != 1 or len(usable) != 1 or int(entries[0]) == 0:
+        raise ValueError("Missing or invalid memory-map summary")
+    # BIOS and devices reserve some guest RAM. This is a check for the
+    # isolated PC emulator, not a limit assumed by the kernel.
+    if not (memory_mib - 16) * (1 << 20) <= int(usable[0]) <= memory_mib * (1 << 20):
+        raise ValueError("Usable-memory total does not match the configured guest")
+
+def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256) -> str:
     binary = shutil.which("qemu-system-x86_64")
     if binary is None:
         raise RuntimeError("QEMU is not installed: no real boot verification")
-    command = [binary, "-machine", "accel=tcg", "-m", "256M",
+    command = [binary, "-machine", "accel=tcg", "-m", f"{memory_mib}M",
                "-boot", "d", "-cdrom", str(iso), "-display", "none",
                "-serial", "stdio", "-monitor", "none", "-no-reboot"]
     proc = subprocess.Popen(command, stdout=subprocess.PIPE,
@@ -51,10 +63,12 @@ def smoke(iso: Path, seconds: float = 15) -> str:
                 decoded = result.decode("utf-8", errors="replace")
                 if MARKERS[-1] in decoded:
                     verify_markers(decoded)
+                    verify_memory_report(decoded, memory_mib)
                     return decoded
         decoded = result.decode("utf-8", errors="replace")
         try:
             verify_markers(decoded)
+            verify_memory_report(decoded, memory_mib)
         except ValueError as exc:
             code = proc.poll()
             if code is None and time.monotonic() < deadline:
@@ -81,9 +95,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=Path)
     parser.add_argument("--timeout", type=float, default=15)
+    parser.add_argument("--memory-mib", type=int, choices=(128, 256, 512), default=256)
     args = parser.parse_args()
     try:
-        out = smoke(args.iso, args.timeout)
+        out = smoke(args.iso, args.timeout, args.memory_mib)
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"QEMU SMOKE FAILED: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

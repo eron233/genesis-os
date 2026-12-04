@@ -1,5 +1,11 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: mapa de memória e matriz de boot
+
+- O bootstrap preserva o ponteiro Multiboot1 de 32 bits ao entrar no núcleo x86-64. O núcleo lê o mapa na região inicial mapeada, valida tamanho/limites e publica na serial o número de entradas e a soma da RAM marcada como utilizável. Não reserva nem aloca páginas ainda; a soma não é um inventário de páginas livres.
+- `make clean check smoke-matrix` passou: 13 testes Python, quatro executáveis de teste C e três boots BIOS/TCG no QEMU 10.0.13. Cada boot encontrou sete entradas. Totais anunciados: 133692416 bytes (VM 128 MiB), 267910144 bytes (256 MiB), 536345600 bytes (512 MiB).
+- Testes rejeitam mapa truncado, registro menor que o previsto, transbordamento de endereço e relatório serial repetido ou incompatível com a RAM da VM. A ISO não conecta disco virtual e não valida pendrive, UEFI ou hardware físico.
+
 ## 2026-12-04: boot comprovado no QEMU
 
 - Fontes da revisão base `a06ef08397d3d063652f6705d924a9bc02534558` obtidas pelo GitHub e recompiladas com GCC 14 e GNU ld. O caminho antigo `-kernel` falhou no QEMU 10.0.13 com rejeição explícita do ELF64.
@@ -24,7 +30,7 @@ Bootstrap x86-64, IDT de 32 exceções, stubs, diagnóstico serial, demonstrador
 - Código da branch remota publicado, mas **não compilado novamente diretamente do checkout remoto** por indisponibilidade de rede Git no ambiente de testes. Os testes mencionados foram no pacote de trabalho local equivalente; diferenças de empacotamento remoto ainda dependem de checkout independente.
 
 ## Gates
-1. Manter `make clean check smoke` verde no `lab`.
+1. Manter `make clean check smoke-matrix` verde no `lab`.
 2. Antes de propor instalação, definir a máquina de referência e validar o boot em mídia removível sem escrita em disco; não inferir esse resultado da ISO no QEMU.
 3. Introduzir testes de exceções e limites de memória com evidências.
 4. Introduzir toolchain Rust `no_std` reproduzível, então avançar para memória física e virtual.

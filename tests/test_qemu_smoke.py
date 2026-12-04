@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from tools.qemu_smoke import MARKERS, smoke, verify_markers
+from tools.qemu_smoke import MARKERS, smoke, verify_markers, verify_memory_report
 
 class MarkerTest(unittest.TestCase):
     def test_all_markers(self):
@@ -16,6 +16,15 @@ class MarkerTest(unittest.TestCase):
     def test_guest_panic(self):
         with self.assertRaises(ValueError):
             verify_markers("\n".join(MARKERS) + "\nGENESIS_PANIC")
+
+    def test_memory_report_must_track_the_configured_guest(self):
+        good = "GENESIS_MEMORY_MAP_ENTRIES: 7\nGENESIS_MEMORY_MAP_USABLE_BYTES: 133824512\n"
+        verify_memory_report(good, 128)
+        for invalid in ("", good + good, good.replace(": 7", ": 0")):
+            with self.assertRaises(ValueError):
+                verify_memory_report(invalid, 128)
+        with self.assertRaises(ValueError):
+            verify_memory_report(good, 512)
 
 class ProcessTest(unittest.TestCase):
     def test_emulator_failure_keeps_its_diagnostic(self):
@@ -42,6 +51,8 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 [ "$boot" = 1 ] && [ "$cdrom" = 1 ] || exit 10
+echo 'GENESIS_MEMORY_MAP_ENTRIES: 7'
+echo 'GENESIS_MEMORY_MAP_USABLE_BYTES: 267910144'
 """
             stub.write_text(body + "".join(f"echo '{marker}'\n" for marker in MARKERS))
             stub.chmod(0o700)

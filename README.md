@@ -4,7 +4,7 @@ Kernel experimental independente, inicialmente x86-64. O sistema operacional Gê
 
 ## Estado atual
 
-**Branch `lab`:** código-fonte Multiboot1 + transição para modo longo de 64 bits, paginação provisória de 1 GiB, console VGA/COM1, IDT experimental de 32 vetores, handlers de exceção e um teste de `int3`. Inclui um demonstrador de algoritmo round-robin, **sem** escalonamento real, processos ou isolamento.
+**Branch `lab`:** código-fonte Multiboot1 + transição para modo longo de 64 bits, paginação provisória de 1 GiB, leitura diagnóstica do mapa de memória Multiboot1, console VGA/COM1, IDT experimental de 32 vetores, handlers de exceção e um teste de `int3`. Inclui um demonstrador de algoritmo round-robin, **sem** escalonamento real, processos ou isolamento.
 
 **Branch `main`:** somente escopo documental até a homologação.
 
@@ -26,10 +26,11 @@ Para comprovar a inicialização em máquina virtual BIOS, instale QEMU x86, GRU
 
 ```bash
 make smoke     # gera build/genesis.iso e verifica a saída serial
+make smoke-matrix # repete com 128, 256 e 512 MiB
 make run       # inicializa a mesma ISO, sem disco virtual
 ```
 
-O smoke exige os marcadores `GENESIS_BOOT_STAGE0`, `GENESIS_IDT_CHECK: OK`, `GENESIS_SCHEDULER_CHECK: OK` e `GENESIS_KERNEL_READY` pela COM1. Sem as ferramentas ou sem os marcadores, o teste falha. É uma prova em QEMU com BIOS virtual, não um teste de UEFI nativo, pendrive ou hardware físico.
+O smoke exige os marcadores `GENESIS_BOOT_STAGE0`, `GENESIS_IDT_CHECK: OK`, `GENESIS_MEMORY_MAP_CHECK: OK`, `GENESIS_SCHEDULER_CHECK: OK` e `GENESIS_KERNEL_READY` pela COM1. Sem as ferramentas ou sem os marcadores, o teste falha. É uma prova em QEMU com BIOS virtual, não um teste de UEFI nativo, pendrive ou hardware físico.
 
 ## Arquitetura
 
