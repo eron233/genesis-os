@@ -58,3 +58,7 @@ Sem GitHub Actions, sem rebase e sem atualizações de produção. A Íris priva
 interrupções reais do PIT do PC virtual, via PIC remapeado, e volta com as
 interrupções mascaradas. Não habilita escalonamento preemptivo e não é um teste
 de precisão do relógio. Não use essa configuração em uma máquina física.
+
+`make smoke-footprint` verifica no QEMU o início e o fim das páginas da própria
+imagem do núcleo contra os segmentos do ELF. O teste não autoriza reutilizar
+a memória de dispositivos, do firmware ou do carregador.

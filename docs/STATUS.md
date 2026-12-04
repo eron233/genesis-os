@@ -1,5 +1,11 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: o núcleo identificou as páginas da própria imagem
+
+- `make smoke-footprint` confronta o intervalo impresso no QEMU com o envelope, alinhado em páginas, dos segmentos carregáveis do ELF. A medida inclui a memória sem bytes no arquivo, como BSS, pilha e as páginas estáticas do núcleo.
+- A checagem revelou que o Clang podia deixar `.lbss` depois do marcador de fim, embora o boot parecesse normal. O linker passou a reunir explicitamente as seções grandes de código, dados e BSS antes do marcador. O teste falhou antes da correção e passou com GNU ld e LLD.
+- O intervalo é só diagnóstico. Ainda faltam os intervalos dos dados do carregador e outras reservas externas; nenhuma página nova foi entregue ao alocador a partir do mapa do firmware.
+
 ## 2026-12-04: cinco interrupções do temporizador no QEMU
 
 - `make smoke-pit` gera uma imagem opcional em `build/pit`. IRQ0 é a única linha liberada; as interrupções acordam o processador em `hlt`, são confirmadas uma a uma e a imagem volta com ambos os PICs mascarados. O smoke exige cinco interrupções antes de o núcleo ficar pronto. A imagem padrão permanece sem o probe.

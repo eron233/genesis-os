@@ -18,7 +18,7 @@ PIT_PROBE_CFLAGS := -DGENESIS_PIT_PROBE=1
 PIT_SMOKE_FLAGS := --expect-timer
 endif
 
-.PHONY: all check test iso run smoke smoke-matrix smoke-cpus smoke-unsupported-cpu smoke-rust smoke-pit clean
+.PHONY: all check test iso run smoke smoke-matrix smoke-cpus smoke-unsupported-cpu smoke-rust smoke-pit smoke-footprint clean
 all: $(BUILD)/genesis.elf
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -78,6 +78,8 @@ smoke: iso
 	python3 tools/qemu_smoke.py $(BUILD)/genesis.iso $(RUST_SMOKE_FLAGS) $(PIT_SMOKE_FLAGS)
 smoke-rust:
 	$(MAKE) BUILD=build/rust RUST_ABI=1 check smoke
+smoke-footprint: iso
+	python3 -m tools.qemu_footprint $(BUILD)/genesis.elf $(BUILD)/genesis.iso
 smoke-pit:
 	$(MAKE) PIT_PROBE=1 check smoke-matrix smoke-cpus
 smoke-matrix: iso

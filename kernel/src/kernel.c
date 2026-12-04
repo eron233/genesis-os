@@ -16,6 +16,8 @@
 extern uint64_t genesis_rust_abi_probe(uint64_t value);
 #endif
 
+extern const uint8_t genesis_image_start[], genesis_image_end[];
+
 static volatile uint16_t *const vga = (volatile uint16_t *)(uintptr_t)0xB8000;
 static size_t cursor;
 static void print(const char *s, uint8_t color) {
@@ -73,6 +75,11 @@ void kernel_main(uint32_t boot_info) {
     print("\nGENESIS_MEMORY_MAP_USABLE_BYTES: ", 0x07);
     print_number(memory.usable_bytes);
     print("\n", 0x07);
+    print("GENESIS_IMAGE_RANGE: ", 0x07);
+    genesis_serial_write_hex64((uintptr_t)genesis_image_start);
+    genesis_serial_write(" ");
+    genesis_serial_write_hex64((uintptr_t)genesis_image_end);
+    genesis_serial_write("\n");
     if (!genesis_frame_pool_boot_selfcheck()) {
         print("GENESIS_FRAME_POOL_CHECK: FAIL\n", 0x0C);
         for (;;) __asm__ volatile ("cli; hlt");
