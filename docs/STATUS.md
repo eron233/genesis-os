@@ -1,5 +1,10 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: diagnóstico de CPU e perfis no emulador
+
+- O núcleo lê o identificador de fabricante e família/modelo/revisão via CPUID e mostra apenas esses dados na serial. Não consulta números de série, não transmite telemetria e não altera frequências ou opções de firmware.
+- `make clean check smoke-matrix smoke-cpus` passou: 14 testes Python, sete executáveis C e cinco boots em QEMU. Na máquina virtual com 256 MiB, o perfil `qemu64` mostrou `AuthenticAMD / 15.107.1` e `core2duo` mostrou `GenuineIntel / 6.15.11`; o roteiro cobra o fabricante esperado. A matriz de 128/256/512 MiB continuou verde. Isso testa modelos emulados, não certifica CPUs físicas nem mede desempenho.
+
 ## 2026-12-04: seleção de arena exclui regiões ocupadas
 
 - Seletor isolado procura uma faixa contígua, alinhada a 4 KiB, dentro de uma entrada de RAM utilizável. Exclui qualquer sobreposição, mesmo parcial, com entradas do firmware não utilizáveis e uma lista explícita de regiões ocupadas fornecida pelo chamador. Valida o mapa inteiro antes de escolher uma faixa e limita tamanho da janela, número de registros e páginas.

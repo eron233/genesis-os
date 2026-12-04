@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 
+CPU_PROFILES = {"qemu64": "AuthenticAMD", "core2duo": "GenuineIntel"}
+
 MARKERS = (
     "GENESIS_BOOT_STAGE0: x86_64 long mode",
     "GENESIS_IDT_CHECK: OK",
@@ -38,11 +40,19 @@ def verify_memory_report(output: str, memory_mib: int) -> None:
     if not (memory_mib - 16) * (1 << 20) <= int(usable[0]) <= memory_mib * (1 << 20):
         raise ValueError("Usable-memory total does not match the configured guest")
 
-def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256) -> str:
+def verify_cpu_report(output: str, expected_vendor: str) -> None:
+    vendors = re.findall(r"^GENESIS_CPU_VENDOR: ([A-Za-z0-9]{12})\r?$", output, re.MULTILINE)
+    signatures = re.findall(r"^GENESIS_CPU_SIGNATURE: [0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,2}\r?$",
+                            output, re.MULTILINE)
+    if vendors != [expected_vendor] or len(signatures) != 1:
+        raise ValueError("Missing CPU signature or unexpected emulated CPU vendor")
+
+def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256, cpu: str = "qemu64") -> str:
     binary = shutil.which("qemu-system-x86_64")
     if binary is None:
         raise RuntimeError("QEMU is not installed: no real boot verification")
-    command = [binary, "-machine", "accel=tcg", "-m", f"{memory_mib}M",
+    expected_vendor = CPU_PROFILES[cpu]
+    command = [binary, "-machine", "accel=tcg", "-cpu", cpu, "-m", f"{memory_mib}M",
                "-boot", "d", "-cdrom", str(iso), "-display", "none",
                "-serial", "stdio", "-monitor", "none", "-no-reboot"]
     proc = subprocess.Popen(command, stdout=subprocess.PIPE,
@@ -64,11 +74,13 @@ def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256) -> str:
                 if MARKERS[-1] in decoded:
                     verify_markers(decoded)
                     verify_memory_report(decoded, memory_mib)
+                    verify_cpu_report(decoded, expected_vendor)
                     return decoded
         decoded = result.decode("utf-8", errors="replace")
         try:
             verify_markers(decoded)
             verify_memory_report(decoded, memory_mib)
+            verify_cpu_report(decoded, expected_vendor)
         except ValueError as exc:
             code = proc.poll()
             if code is None and time.monotonic() < deadline:
@@ -96,9 +108,10 @@ if __name__ == "__main__":
     parser.add_argument("iso", type=Path)
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("--memory-mib", type=int, choices=(128, 256, 512), default=256)
+    parser.add_argument("--cpu", choices=CPU_PROFILES, default="qemu64")
     args = parser.parse_args()
     try:
-        out = smoke(args.iso, args.timeout, args.memory_mib)
+        out = smoke(args.iso, args.timeout, args.memory_mib, args.cpu)
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"QEMU SMOKE FAILED: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

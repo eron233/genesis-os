@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from tools.qemu_smoke import MARKERS, smoke, verify_markers, verify_memory_report
+from tools.qemu_smoke import MARKERS, smoke, verify_markers, verify_memory_report, verify_cpu_report
 
 class MarkerTest(unittest.TestCase):
     def test_all_markers(self):
@@ -25,6 +25,13 @@ class MarkerTest(unittest.TestCase):
                 verify_memory_report(invalid, 128)
         with self.assertRaises(ValueError):
             verify_memory_report(good, 512)
+
+    def test_cpu_report_rejects_a_different_profile(self):
+        good = "GENESIS_CPU_VENDOR: GenuineIntel\nGENESIS_CPU_SIGNATURE: 6.15.11\n"
+        verify_cpu_report(good, "GenuineIntel")
+        for bad in ("", good + good, good.replace("GenuineIntel", "AuthenticAMD")):
+            with self.assertRaises(ValueError):
+                verify_cpu_report(bad, "GenuineIntel")
 
 class ProcessTest(unittest.TestCase):
     def test_emulator_failure_keeps_its_diagnostic(self):
@@ -51,6 +58,8 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 [ "$boot" = 1 ] && [ "$cdrom" = 1 ] || exit 10
+echo 'GENESIS_CPU_VENDOR: AuthenticAMD'
+echo 'GENESIS_CPU_SIGNATURE: 15.107.1'
 echo 'GENESIS_MEMORY_MAP_ENTRIES: 7'
 echo 'GENESIS_MEMORY_MAP_USABLE_BYTES: 267910144'
 """

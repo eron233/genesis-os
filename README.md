@@ -27,6 +27,7 @@ Para comprovar a inicialização em máquina virtual BIOS, instale QEMU x86, GRU
 ```bash
 make smoke     # gera build/genesis.iso e verifica a saída serial
 make smoke-matrix # repete com 128, 256 e 512 MiB
+make smoke-cpus   # valida fabricante e assinatura nos perfis qemu64 e core2duo
 make run       # inicializa a mesma ISO, sem disco virtual
 ```
 

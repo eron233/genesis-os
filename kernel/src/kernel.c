@@ -5,6 +5,7 @@
 #include "serial.h"
 #include "idt.h"
 #include "boot_memory.h"
+#include "cpu_x86.h"
 
 static volatile uint16_t *const vga = (volatile uint16_t *)(uintptr_t)0xB8000;
 static size_t cursor;
@@ -30,6 +31,21 @@ void kernel_main(uint32_t boot_info) {
     genesis_serial_init();
     for (size_t i = 0; i < 80u * 25u; ++i) vga[i] = 0x0720;
     print("GENESIS_BOOT_STAGE0: x86_64 long mode\n", 0x0F);
+    char vendor[13];
+    genesis_cpu_signature_t cpu;
+    if (!genesis_cpu_read(vendor, &cpu)) {
+        print("GENESIS_CPU_CHECK: FAIL\n", 0x0C);
+        for (;;) __asm__ volatile ("cli; hlt");
+    }
+    print("GENESIS_CPU_VENDOR: ", 0x07);
+    print(vendor, 0x07);
+    print("\nGENESIS_CPU_SIGNATURE: ", 0x07);
+    print_number(cpu.family);
+    print(".", 0x07);
+    print_number(cpu.model);
+    print(".", 0x07);
+    print_number(cpu.stepping);
+    print("\n", 0x07);
     genesis_interrupts_init();
     __asm__ volatile ("int3");
     if (genesis_breakpoint_count() != 1u) {
