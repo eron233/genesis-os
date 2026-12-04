@@ -36,7 +36,15 @@ O smoke exige os marcadores `GENESIS_BOOT_STAGE0`, `GENESIS_IDT_CHECK: OK`, `GEN
 
 ## Arquitetura
 
-Novo código de sistema tenderá a Rust `no_std`, com C/Assembly em bootstrap e interfaces específicas. Nenhum módulo Rust está integrado ou homologado ainda. A arquitetura final será definida por benchmarks, isolamento e manutenção, não por preferência ideológica de linguagem.
+Novo código de sistema tenderá a Rust `no_std`, com C/Assembly em bootstrap e interfaces específicas. O teste experimental C + Rust chama uma função `no_std` sem dependências de runtime, mas não integra Rust à compilação padrão. Para reproduzir com as ferramentas de boot acima:
+
+```bash
+rustup toolchain install 1.85.1 --profile minimal
+rustup target add --toolchain 1.85.1 x86_64-unknown-none
+make smoke-rust RUSTC='rustc +1.85.1'
+```
+
+O teste gera uma imagem separada em `build/rust` e exige o marcador `GENESIS_RUST_ABI_CHECK: OK`. Veja o [alvo bare-metal oficial](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-none.html). A arquitetura final será definida por benchmarks, isolamento e manutenção, não por preferência ideológica de linguagem.
 
 Veja `docs/ARCHITECTURE.md`, `docs/STATUS.md` e `AGENTS.md`.
 

@@ -8,6 +8,10 @@
 #include "cpu_x86.h"
 #include "frame_pool.h"
 
+#if GENESIS_RUST_ABI
+extern uint64_t genesis_rust_abi_probe(uint64_t value);
+#endif
+
 static volatile uint16_t *const vga = (volatile uint16_t *)(uintptr_t)0xB8000;
 static size_t cursor;
 static void print(const char *s, uint8_t color) {
@@ -80,6 +84,15 @@ void kernel_main(uint32_t boot_info) {
     if (genesis_scheduler_next(&s) == 100 && genesis_scheduler_next(&s) == 200)
         print("GENESIS_SCHEDULER_CHECK: OK\n", 0x0A);
     else print("GENESIS_SCHEDULER_CHECK: FAIL\n", 0x0C);
+#if GENESIS_RUST_ABI
+    if (genesis_rust_abi_probe(0u) != UINT64_C(0x47454e4553495301) ||
+        genesis_rust_abi_probe(1u) != UINT64_C(0x47454e45534b5301) ||
+        genesis_rust_abi_probe(UINT64_MAX) != ~UINT64_C(0x47454e4553495301)) {
+        print("GENESIS_RUST_ABI_CHECK: FAIL\n", 0x0C);
+        for (;;) __asm__ volatile ("cli; hlt");
+    }
+    print("GENESIS_RUST_ABI_CHECK: OK\n", 0x0A);
+#endif
     print("GENESIS_KERNEL_READY: stage0 exception bootstrap\n", 0x0A);
     print("Sistema parado com seguranca (hlt).\n", 0x07);
     for (;;) __asm__ volatile ("cli; hlt");

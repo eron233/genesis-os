@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / "tools" / "check_multiboot.py"
-ELF = ROOT / "build" / "genesis.elf"
+ELF = ROOT / os.environ.get("GENESIS_TEST_ELF", "build/genesis.elf")
 
 class ElfVerifierTest(unittest.TestCase):
     def check(self, data):

@@ -48,7 +48,16 @@ def verify_cpu_report(output: str, expected_vendor: str) -> None:
     if vendors != [expected_vendor] or len(signatures) != 1:
         raise ValueError("Missing CPU signature or unexpected emulated CPU vendor")
 
-def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256, cpu: str = "qemu64") -> str:
+def verify_rust_report(output: str, expected: bool) -> None:
+    marker = "GENESIS_RUST_ABI_CHECK: OK"
+    if expected:
+        if output.splitlines().count(marker) != 1 or output.index(marker) >= output.index(MARKERS[-1]):
+            raise ValueError("Rust ABI was not confirmed before kernel ready")
+    elif marker in output:
+        raise ValueError("Unexpected Rust ABI marker in the default kernel")
+
+def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256, cpu: str = "qemu64",
+          expect_rust: bool = False) -> str:
     binary = shutil.which("qemu-system-x86_64")
     if binary is None:
         raise RuntimeError("QEMU is not installed: no real boot verification")
@@ -76,12 +85,14 @@ def smoke(iso: Path, seconds: float = 15, memory_mib: int = 256, cpu: str = "qem
                     verify_markers(decoded)
                     verify_memory_report(decoded, memory_mib)
                     verify_cpu_report(decoded, expected_vendor)
+                    verify_rust_report(decoded, expect_rust)
                     return decoded
         decoded = result.decode("utf-8", errors="replace")
         try:
             verify_markers(decoded)
             verify_memory_report(decoded, memory_mib)
             verify_cpu_report(decoded, expected_vendor)
+            verify_rust_report(decoded, expect_rust)
         except ValueError as exc:
             code = proc.poll()
             if code is None and time.monotonic() < deadline:
@@ -110,9 +121,10 @@ if __name__ == "__main__":
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("--memory-mib", type=int, choices=(128, 256, 512), default=256)
     parser.add_argument("--cpu", choices=CPU_PROFILES, default="qemu64")
+    parser.add_argument("--expect-rust-abi", action="store_true")
     args = parser.parse_args()
     try:
-        out = smoke(args.iso, args.timeout, args.memory_mib, args.cpu)
+        out = smoke(args.iso, args.timeout, args.memory_mib, args.cpu, args.expect_rust_abi)
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"QEMU SMOKE FAILED: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

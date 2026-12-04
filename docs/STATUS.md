@@ -1,5 +1,20 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: primeira chamada Rust bare-metal no emulador
+
+- A função da revisão `b5be79e` é compilada como objeto Rust `no_std` para `x86_64-unknown-none`, ligada ao núcleo experimental e chamada pelo C em três vetores conhecidos. `nm -u` não encontrou símbolos indefinidos no objeto Rust; a imagem padrão não contém o símbolo. O carregamento padrão ainda não exige Rust.
+- A imagem C + Rust passou os 16 testes Python, sete executáveis C e boot com Rust 1.85.1, GCC e GNU ld. Com Clang/LLD 19.1.7, a imagem mista também passou os testes e boots de 128/256/512 MiB. O marcador novo falhou na imagem anterior e apareceu nas duas novas compilações antes de `GENESIS_KERNEL_READY`.
+- É uma prova de ABI e ligação, não uma migração do núcleo, um scheduler Rust nem dependência de runtime Linux. Próximo: avaliar um componente pequeno e não crítico depois de estabilizar o inventário de memória.
+
+## 2026-12-04: reprodução com GCC e Clang
+
+O código de c9d5b26 foi compilado do zero com GCC 14.2/GNU ld e com Clang 19.1.7/LLD 19.1.7. Ambos passaram o mesmo roteiro no QEMU 10.0.13: 15 testes Python, sete executáveis C, cinco boots positivos e rejeição diagnosticada do perfil Pentium III. Não é comparação de desempenho nem validação em hardware. Para repetir, execute de modo sequencial para limpar a imagem entre compiladores:
+
+```bash
+make clean check smoke-matrix smoke-cpus smoke-unsupported-cpu CC=gcc LD=ld
+make clean check smoke-matrix smoke-cpus smoke-unsupported-cpu CC=clang-19 LD=ld.lld-19
+```
+
 ## 2026-12-04: alocação demonstrada no boot em arena própria
 
 - O núcleo reserva quatro páginas alinhadas (16 KiB) na própria imagem. Durante o boot, o protótipo entrega as quatro páginas, verifica esgotamento, escreve e lê padrões diferentes no início e no fim de cada página, devolve uma página e confirma sua reutilização e a rejeição de devolução dupla.

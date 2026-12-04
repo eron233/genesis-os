@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from tools.qemu_smoke import MARKERS, smoke, verify_markers, verify_memory_report, verify_cpu_report
+from tools.qemu_smoke import MARKERS, smoke, verify_markers, verify_memory_report, verify_cpu_report, verify_rust_report
 
 class MarkerTest(unittest.TestCase):
     def test_all_markers(self):
@@ -32,6 +32,17 @@ class MarkerTest(unittest.TestCase):
         for bad in ("", good + good, good.replace("GenuineIntel", "AuthenticAMD")):
             with self.assertRaises(ValueError):
                 verify_cpu_report(bad, "GenuineIntel")
+
+    def test_rust_marker_must_be_unique_and_precede_ready(self):
+        marker = "GENESIS_RUST_ABI_CHECK: OK"
+        ready = MARKERS[-1]
+        verify_rust_report(marker + "\n" + ready, True)
+        verify_rust_report(ready, False)
+        for bad in (ready, ready + "\n" + marker, marker + "\n" + marker + "\n" + ready):
+            with self.assertRaises(ValueError):
+                verify_rust_report(bad, True)
+        with self.assertRaises(ValueError):
+            verify_rust_report(marker + "\n" + ready, False)
 
 class ProcessTest(unittest.TestCase):
     def test_emulator_failure_keeps_its_diagnostic(self):
