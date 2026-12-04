@@ -1,5 +1,11 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: seleção de arena exclui regiões ocupadas
+
+- Seletor isolado procura uma faixa contígua, alinhada a 4 KiB, dentro de uma entrada de RAM utilizável. Exclui qualquer sobreposição, mesmo parcial, com entradas do firmware não utilizáveis e uma lista explícita de regiões ocupadas fornecida pelo chamador. Valida o mapa inteiro antes de escolher uma faixa e limita tamanho da janela, número de registros e páginas.
+- O teste de integração usa um mapa sintético com região reservada de um byte sobreposta à RAM, estruturas ocupadas e trechos contíguos insuficientes; seleciona uma faixa válida e passa ao protótipo. Rejeita mapa truncado, lista ausente e janela exagerada sem alterar o resultado anterior. Teste passou também com UBSan. `make clean check smoke-matrix`: 13 testes Python, seis executáveis C e três boots QEMU.
+- Ainda não ligado ao boot: falta enumerar todas as regiões que o bootstrap precisa preservar. Nenhuma página física nova foi tocada durante os três boots dessa rodada.
+
 ## 2026-12-04: protótipo de páginas em arena delimitada
 
 - Componente independente seleciona e devolve até 64 páginas de 4 KiB de uma arena fornecida pelo chamador. Valida alinhamento, limites, esgotamento, devolução dupla e transbordamento; o teste cobre o último bit da máscara. Não acessa a memória das páginas nem está ligado ao boot.

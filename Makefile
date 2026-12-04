@@ -13,7 +13,7 @@ $(BUILD)/boot.o: boot/x86_64/boot.S | $(BUILD)
 	$(CC) -m64 -c -o $@ $<
 $(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h kernel/include/boot_memory.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
-$(BUILD)/boot_memory.o: kernel/src/boot_memory.c kernel/include/boot_memory.h | $(BUILD)
+$(BUILD)/boot_memory.o: kernel/src/boot_memory.c kernel/include/boot_memory.h kernel/include/frame_pool.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/scheduler.o: kernel/src/scheduler.c kernel/include/scheduler.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
@@ -41,6 +41,8 @@ test: | $(BUILD)
 	./$(BUILD)/test_boot_memory
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_frame_pool.c kernel/src/frame_pool.c -o $(BUILD)/test_frame_pool
 	./$(BUILD)/test_frame_pool
+	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_boot_arena.c kernel/src/boot_memory.c kernel/src/frame_pool.c -o $(BUILD)/test_boot_arena
+	./$(BUILD)/test_boot_arena
 iso: $(BUILD)/genesis.iso
 $(BUILD)/genesis.iso: $(BUILD)/genesis.elf boot/grub/grub.cfg
 	mkdir -p $(BUILD)/iso-root/boot/grub
