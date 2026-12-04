@@ -22,14 +22,14 @@ make clean check CC=clang LD=ld.lld
 
 O comando verifica ELF/Multiboot e roda testes unitários **no computador de desenvolvimento**. Isso não comprova que o kernel inicializa.
 
-Para testar o boot real, instale `qemu-system-x86` e execute:
+Para comprovar a inicialização em máquina virtual BIOS, instale QEMU x86, GRUB para BIOS e xorriso (no Debian: `qemu-system-x86 grub-pc-bin grub-common xorriso`). A ISO usa GRUB para entregar o kernel ELF64 ao Multiboot1. Execute:
 
 ```bash
-make smoke
-make run
+make smoke     # gera build/genesis.iso e verifica a saída serial
+make run       # inicializa a mesma ISO, sem disco virtual
 ```
 
-O smoke exige os marcadores `GENESIS_BOOT_STAGE0`, `GENESIS_IDT_CHECK: OK`, `GENESIS_SCHEDULER_CHECK: OK` e `GENESIS_KERNEL_READY` pela COM1. Se não houver QEMU, falha explicitamente.
+O smoke exige os marcadores `GENESIS_BOOT_STAGE0`, `GENESIS_IDT_CHECK: OK`, `GENESIS_SCHEDULER_CHECK: OK` e `GENESIS_KERNEL_READY` pela COM1. Sem as ferramentas ou sem os marcadores, o teste falha. É uma prova em QEMU com BIOS virtual, não um teste de UEFI nativo, pendrive ou hardware físico.
 
 ## Arquitetura
 

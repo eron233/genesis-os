@@ -1,4 +1,13 @@
-# Gênesis OS: laboratório, 2026-10-16
+# Gênesis OS: estado do laboratório
+
+## 2026-12-04: boot comprovado no QEMU
+
+- Fontes da revisão base `a06ef08397d3d063652f6705d924a9bc02534558` obtidas pelo GitHub e recompiladas com GCC 14 e GNU ld. O caminho antigo `-kernel` falhou no QEMU 10.0.13 com rejeição explícita do ELF64.
+- `make clean check smoke` passou depois da correção: ELF/Multiboot verificado, três executáveis de teste C e 12 testes Python, incluindo rejeição do carregador direto e preservação do diagnóstico.
+- `build/genesis.iso` sobe via GRUB Multiboot1 no QEMU (BIOS, TCG, 256 MiB), sem disco virtual. Marcadores seriais: `GENESIS_BOOT_STAGE0`, `GENESIS_IDT_CHECK: OK`, `GENESIS_SCHEDULER_CHECK: OK`, `GENESIS_KERNEL_READY`. O check do scheduler ainda é apenas um demonstrador.
+- Não testado: UEFI, pendrive, hardware físico, processos de usuário ou desempenho. A `main` permanece documental.
+
+## Histórico: 2026-10-16
 
 ## Código publicado
 Bootstrap x86-64, IDT de 32 exceções, stubs, diagnóstico serial, demonstrador de scheduler, verificador ELF e testes em `lab`. A `main` permanece apenas documental.
@@ -15,8 +24,8 @@ Bootstrap x86-64, IDT de 32 exceções, stubs, diagnóstico serial, demonstrador
 - Código da branch remota publicado, mas **não compilado novamente diretamente do checkout remoto** por indisponibilidade de rede Git no ambiente de testes. Os testes mencionados foram no pacote de trabalho local equivalente; diferenças de empacotamento remoto ainda dependem de checkout independente.
 
 ## Gates
-1. Clonar `lab` e executar `make clean check`.
-2. Instalar QEMU e executar `make smoke`, corrigindo qualquer falha.
+1. Manter `make clean check smoke` verde no `lab`.
+2. Antes de propor instalação, definir a máquina de referência e validar o boot em mídia removível sem escrita em disco; não inferir esse resultado da ISO no QEMU.
 3. Introduzir testes de exceções e limites de memória com evidências.
 4. Introduzir toolchain Rust `no_std` reproduzível, então avançar para memória física e virtual.
 5. Não promover para `main` antes do boot validado.

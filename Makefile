@@ -1,10 +1,11 @@
 CC ?= gcc
 LD ?= ld
+GRUB_MKRESCUE ?= grub-mkrescue
 CFLAGS = -m64 -mcmodel=large -mno-red-zone -mgeneral-regs-only -fno-pie -fno-pic -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -ffreestanding -Wall -Wextra -Werror -O2 -Ikernel/include
 BUILD = build
 OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
 
-.PHONY: all check test run smoke clean
+.PHONY: all check test iso run smoke clean
 all: $(BUILD)/genesis.elf
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -34,9 +35,15 @@ test: | $(BUILD)
 	./$(BUILD)/test_idt_gate
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_trap_frame.c -o $(BUILD)/test_trap_frame
 	./$(BUILD)/test_trap_frame
-smoke: all
-	python3 tools/qemu_smoke.py $(BUILD)/genesis.elf
-run: all
-	qemu-system-x86_64 -kernel $(BUILD)/genesis.elf -m 256M -display none -serial stdio -monitor none -no-reboot
+iso: $(BUILD)/genesis.iso
+$(BUILD)/genesis.iso: $(BUILD)/genesis.elf boot/grub/grub.cfg
+	mkdir -p $(BUILD)/iso-root/boot/grub
+	cp $(BUILD)/genesis.elf $(BUILD)/iso-root/boot/genesis.elf
+	cp boot/grub/grub.cfg $(BUILD)/iso-root/boot/grub/grub.cfg
+	$(GRUB_MKRESCUE) -o $@ $(BUILD)/iso-root
+smoke: iso
+	python3 tools/qemu_smoke.py $(BUILD)/genesis.iso
+run: iso
+	qemu-system-x86_64 -machine accel=tcg -boot d -cdrom $(BUILD)/genesis.iso -m 256M -display none -serial stdio -monitor none -no-reboot
 clean:
 	rm -rf $(BUILD)

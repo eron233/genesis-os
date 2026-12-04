@@ -26,12 +26,12 @@ def verify_markers(output: str) -> None:
     if "GENESIS_PANIC" in output or "CHECK: FAIL" in output:
         raise ValueError("Guest signaled panic or failed check")
 
-def smoke(kernel: Path, seconds: float = 15) -> str:
+def smoke(iso: Path, seconds: float = 15) -> str:
     binary = shutil.which("qemu-system-x86_64")
     if binary is None:
         raise RuntimeError("QEMU is not installed: no real boot verification")
     command = [binary, "-machine", "accel=tcg", "-m", "256M",
-               "-kernel", str(kernel), "-display", "none",
+               "-boot", "d", "-cdrom", str(iso), "-display", "none",
                "-serial", "stdio", "-monitor", "none", "-no-reboot"]
     proc = subprocess.Popen(command, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, bufsize=0)
@@ -52,10 +52,19 @@ def smoke(kernel: Path, seconds: float = 15) -> str:
                 if MARKERS[-1] in decoded:
                     verify_markers(decoded)
                     return decoded
-            if proc.poll() is not None:
-                break
         decoded = result.decode("utf-8", errors="replace")
-        verify_markers(decoded)
+        try:
+            verify_markers(decoded)
+        except ValueError as exc:
+            code = proc.poll()
+            if code is None and time.monotonic() < deadline:
+                try:
+                    code = proc.wait(timeout=max(0.001, min(0.2, deadline - time.monotonic())))
+                except subprocess.TimeoutExpired:
+                    pass
+            reason = f"QEMU exit {code}" if code is not None else "No verified boot before timeout"
+            tail = decoded[-4096:].strip() or "(no emulator output)"
+            raise RuntimeError(f"{reason}: {exc}\n{tail}") from exc
         return decoded
     finally:
         if proc.poll() is None:
@@ -65,14 +74,16 @@ def smoke(kernel: Path, seconds: float = 15) -> str:
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait(timeout=2)
+        finally:
+            proc.stdout.close()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kernel", type=Path)
+    parser.add_argument("iso", type=Path)
     parser.add_argument("--timeout", type=float, default=15)
     args = parser.parse_args()
     try:
-        out = smoke(args.kernel, args.timeout)
+        out = smoke(args.iso, args.timeout)
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"QEMU SMOKE FAILED: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
