@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from tools.qemu_footprint import elf_load_span, verify_footprint
+from tools.qemu_footprint import elf_load_span, verify_footprint, verify_boot_metadata
 
 
 class FootprintTest(unittest.TestCase):
@@ -25,3 +25,16 @@ class FootprintTest(unittest.TestCase):
         for output in ("", line * 2, line.replace("105000", "104000")):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 verify_footprint(output, (0x100000, 0x105000))
+
+
+    def test_metadata_must_be_bounded_and_disjoint(self):
+        prefix = "GENESIS_MB_PREFIX: 0x0000000000009000 0x0000000000009034\n"
+        mmap = "GENESIS_MB_MAP: 0x0000000000009100 0x0000000000009200\n"
+        image = (0x100000, 0x111000)
+        verify_boot_metadata(prefix + mmap, image)
+        for invalid in (prefix, prefix + mmap * 2, prefix.replace("9034", "9035") + mmap,
+                        prefix + mmap.replace("9100", "9020"),
+                        prefix + mmap.replace("0000000000009100", "0000000000100100").replace(
+                            "0000000000009200", "0000000000100200")):
+            with self.subTest(serial=invalid), self.assertRaises(ValueError):
+                verify_boot_metadata(invalid, image)

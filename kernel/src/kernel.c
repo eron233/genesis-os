@@ -38,6 +38,13 @@ static void print_number(uint64_t value) {
     } while (value);
     print(number + end, 0x07);
 }
+static void report_range(const char *label, genesis_memory_range_t range) {
+    genesis_serial_write(label);
+    genesis_serial_write_hex64(range.begin);
+    genesis_serial_write(" ");
+    genesis_serial_write_hex64(range.end);
+    genesis_serial_write("\n");
+}
 void kernel_main(uint32_t boot_info) {
     genesis_serial_init();
     for (size_t i = 0; i < 80u * 25u; ++i) vga[i] = 0x0720;
@@ -65,7 +72,8 @@ void kernel_main(uint32_t boot_info) {
     }
     print("GENESIS_IDT_CHECK: OK\n", 0x0A);
     genesis_boot_memory_t memory;
-    if (!genesis_boot_memory_from_multiboot(boot_info, &memory) || !memory.usable_bytes) {
+    genesis_boot_metadata_t metadata;
+    if (!genesis_boot_memory_from_multiboot(boot_info, &memory, &metadata) || !memory.usable_bytes) {
         print("GENESIS_MEMORY_MAP_CHECK: FAIL\n", 0x0C);
         for (;;) __asm__ volatile ("cli; hlt");
     }
@@ -75,11 +83,11 @@ void kernel_main(uint32_t boot_info) {
     print("\nGENESIS_MEMORY_MAP_USABLE_BYTES: ", 0x07);
     print_number(memory.usable_bytes);
     print("\n", 0x07);
-    print("GENESIS_IMAGE_RANGE: ", 0x07);
-    genesis_serial_write_hex64((uintptr_t)genesis_image_start);
-    genesis_serial_write(" ");
-    genesis_serial_write_hex64((uintptr_t)genesis_image_end);
-    genesis_serial_write("\n");
+    report_range("GENESIS_IMAGE_RANGE: ", (genesis_memory_range_t){
+        (uintptr_t)genesis_image_start, (uintptr_t)genesis_image_end
+    });
+    report_range("GENESIS_MB_PREFIX: ", metadata.info_prefix);
+    report_range("GENESIS_MB_MAP: ", metadata.map);
     if (!genesis_frame_pool_boot_selfcheck()) {
         print("GENESIS_FRAME_POOL_CHECK: FAIL\n", 0x0C);
         for (;;) __asm__ volatile ("cli; hlt");

@@ -62,6 +62,8 @@ test: | $(BUILD)
 	./$(BUILD)/test_trap_frame
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_boot_memory.c kernel/src/boot_memory.c -o $(BUILD)/test_boot_memory
 	./$(BUILD)/test_boot_memory
+	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_boot_metadata.c kernel/src/boot_memory.c -o $(BUILD)/test_boot_metadata
+	./$(BUILD)/test_boot_metadata
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_frame_pool.c kernel/src/frame_pool.c -o $(BUILD)/test_frame_pool
 	./$(BUILD)/test_frame_pool
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_boot_arena.c kernel/src/boot_memory.c kernel/src/frame_pool.c -o $(BUILD)/test_boot_arena

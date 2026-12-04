@@ -25,11 +25,30 @@ def elf_load_span(blob: bytes) -> tuple[int, int]:
     return min(start for start, _ in spans) & ~4095, (max(end for _, end in spans) + 4095) & ~4095
 
 
-def verify_footprint(output: str, expected: tuple[int, int]) -> None:
-    matches = re.findall(r"^GENESIS_IMAGE_RANGE: (0x[0-9a-f]{16}) (0x[0-9a-f]{16})\r?$",
+def read_range(output: str, label: str) -> tuple[int, int]:
+    matches = re.findall(rf"^{re.escape(label)}: (0x[0-9a-f]{{16}}) (0x[0-9a-f]{{16}})\r?$",
                          output, re.MULTILINE)
-    if len(matches) != 1 or tuple(int(x, 16) for x in matches[0]) != expected:
+    if len(matches) != 1:
+        raise ValueError(f"Expected one {label} range")
+    start, end = (int(x, 16) for x in matches[0])
+    return start, end
+
+
+def verify_footprint(output: str, expected: tuple[int, int]) -> None:
+    if read_range(output, "GENESIS_IMAGE_RANGE") != expected:
         raise ValueError("Guest image range does not match ELF load pages")
+
+
+def verify_boot_metadata(output: str, image: tuple[int, int]) -> None:
+    prefix = read_range(output, "GENESIS_MB_PREFIX")
+    mmap = read_range(output, "GENESIS_MB_MAP")
+    if not 0 < prefix[0] < prefix[1] <= 1 << 30 or prefix[1] - prefix[0] != 52:
+        raise ValueError("Invalid Multiboot information prefix")
+    if not 0 < mmap[0] < mmap[1] <= 1 << 30 or not 24 <= mmap[1] - mmap[0] <= 1 << 20:
+        raise ValueError("Invalid Multiboot memory map bounds")
+    ranges = sorted((prefix, mmap, image))
+    if any(left[1] > right[0] for left, right in zip(ranges, ranges[1:])):
+        raise ValueError("Multiboot metadata overlaps the image or another range")
 
 
 if __name__ == "__main__":
@@ -38,6 +57,8 @@ if __name__ == "__main__":
         start, end = elf_load_span(elf.read_bytes())
         output = smoke(iso)
         verify_footprint(output, (start, end))
+        verify_boot_metadata(output, (start, end))
+        print("QEMU Multiboot prefix and memory map ranges verified")
         print(f"QEMU image pages match ELF: [0x{start:x}, 0x{end:x})")
     except (ValueError, RuntimeError, OSError) as exc:
         raise SystemExit(f"FOOTPRINT FAILED: {exc}") from exc

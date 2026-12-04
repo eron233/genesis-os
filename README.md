@@ -60,5 +60,6 @@ interrupções mascaradas. Não habilita escalonamento preemptivo e não é um t
 de precisão do relógio. Não use essa configuração em uma máquina física.
 
 `make smoke-footprint` verifica no QEMU o início e o fim das páginas da própria
-imagem do núcleo contra os segmentos do ELF. O teste não autoriza reutilizar
+imagem do núcleo contra os segmentos do ELF e os limites do prefixo Multiboot1
+e do mapa de memória lidos no boot. O teste não autoriza reutilizar
 a memória de dispositivos, do firmware ou do carregador.

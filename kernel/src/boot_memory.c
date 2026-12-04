@@ -35,18 +35,43 @@ static bool mapped(uint32_t address, uint32_t length) {
     return address != 0u && (uint64_t)address + length <= (1ull << 30);
 }
 
-bool genesis_boot_memory_from_multiboot(uint32_t info, genesis_boot_memory_t *out) {
-    if (!mapped(info, 52u) || !out) return false;
-    const uint8_t *m = (const uint8_t *)(uintptr_t)info;
-    if ((load_le(m, 4u) & (1u << 6)) == 0u) return false;
-    const uint32_t length = (uint32_t)load_le(m + 44u, 4u);
-    const uint32_t address = (uint32_t)load_le(m + 48u, 4u);
-    if (!length || length > (1u << 20) || !mapped(address, length)) return false;
-    return genesis_boot_memory_scan((const uint8_t *)(uintptr_t)address, length, out);
-}
-
 static bool overlaps(genesis_memory_range_t a, genesis_memory_range_t b) {
     return a.begin < a.end && b.begin < b.end && a.begin < b.end && b.begin < a.end;
+}
+
+enum { MB_PREFIX_BYTES = 52u, MB_MAX_MAP_BYTES = 1u << 20 };
+
+bool genesis_boot_read_metadata(const uint8_t *prefix, size_t bytes, uint32_t info,
+                                genesis_boot_metadata_t *out) {
+    if (!prefix || bytes < MB_PREFIX_BYTES || !mapped(info, MB_PREFIX_BYTES) || !out)
+        return false;
+    const uint32_t flags = (uint32_t)load_le(prefix, 4u);
+    const uint32_t length = (uint32_t)load_le(prefix + 44u, 4u);
+    const uint32_t address = (uint32_t)load_le(prefix + 48u, 4u);
+    if (!(flags & (1u << 6)) || !length || length > MB_MAX_MAP_BYTES || !mapped(address, length))
+        return false;
+    const genesis_boot_metadata_t checked = {
+        .flags = flags,
+        .info_prefix = {info, (uint64_t)info + MB_PREFIX_BYTES},
+        .map = {address, (uint64_t)address + length},
+    };
+    if (overlaps(checked.info_prefix, checked.map))
+        return false;
+    *out = checked;
+    return true;
+}
+
+bool genesis_boot_memory_from_multiboot(uint32_t info, genesis_boot_memory_t *out,
+                                        genesis_boot_metadata_t *metadata) {
+    if (!mapped(info, MB_PREFIX_BYTES) || !out || !metadata) return false;
+    genesis_boot_metadata_t checked;
+    if (!genesis_boot_read_metadata((const uint8_t *)(uintptr_t)info, MB_PREFIX_BYTES,
+                                    info, &checked) ||
+        !genesis_boot_memory_scan((const uint8_t *)(uintptr_t)checked.map.begin,
+                                  (size_t)(checked.map.end - checked.map.begin), out))
+        return false;
+    *metadata = checked;
+    return true;
 }
 
 bool genesis_boot_find_arena(const uint8_t *map, size_t bytes, genesis_memory_range_t window,

@@ -1,5 +1,11 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: primeiros intervalos dos dados do carregador
+
+- O boot registra o prefixo de 52 bytes efetivamente lido do Multiboot1 e o intervalo exato do mapa de memória. Antes de ler o mapa, valida limites do primeiro GiB, flag, tamanho e ausência de sobreposição com o prefixo.
+- O smoke de footprint confere também os dois intervalos no QEMU e rejeita sobreposição entre eles ou com a imagem do núcleo. A imagem anterior falhou por não informar o prefixo. O teste unitário exercita truncamento, limites, sobreposição e metadados sem mapa.
+- Isto não cataloga toda a estrutura Multiboot1 nem suas referências, e não substitui as reservas de firmware e dispositivos. As páginas entregues durante o boot continuam limitadas à arena estática própria.
+
 ## 2026-12-04: o núcleo identificou as páginas da própria imagem
 
 - `make smoke-footprint` confronta o intervalo impresso no QEMU com o envelope, alinhado em páginas, dos segmentos carregáveis do ELF. A medida inclui a memória sem bytes no arquivo, como BSS, pilha e as páginas estáticas do núcleo.
