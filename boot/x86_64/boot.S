@@ -21,6 +21,42 @@ _start:
     cmp eax, 0x2BADB002
     jne boot_bad
     mov esp, offset stack_top
+    cld
+
+    /* Preserve the Multiboot pointer: CPUID overwrites EBX. */
+    push ebx
+    /* On x86 the ID flag is writable when CPUID is available. */
+    pushfd
+    pop eax
+    mov ecx, eax
+    xor eax, 1 << 21
+    push eax
+    popfd
+    pushfd
+    pop eax
+    push ecx
+    popfd
+    xor eax, ecx
+    test eax, 1 << 21
+    jz boot_cpu_bad
+    xor eax, eax
+    cpuid
+    cmp eax, 1
+    jb boot_cpu_bad
+    mov eax, 1
+    cpuid
+    and edx, (1 << 6) | (1 << 5)
+    cmp edx, (1 << 6) | (1 << 5)
+    jne boot_cpu_bad
+    mov eax, 0x80000000
+    cpuid
+    cmp eax, 0x80000001
+    jb boot_cpu_bad
+    mov eax, 0x80000001
+    cpuid
+    test edx, 1 << 29
+    jz boot_cpu_bad
+    pop ebx
 
     /* Mapear 1 GiB de memória física com páginas de 2 MiB. */
     mov eax, offset pml4_table
@@ -58,6 +94,43 @@ map_2m:
     .long long_mode_start
     .word 0x08
 
+boot_cpu_bad:
+    /* COM1 115200 8N1, with a bounded send wait; do not attempt long mode. */
+    mov dx, 0x3FB
+    mov al, 0x80
+    out dx, al
+    mov dx, 0x3F8
+    mov al, 1
+    out dx, al
+    inc dx
+    xor eax, eax
+    out dx, al
+    mov dx, 0x3FB
+    mov al, 3
+    out dx, al
+    mov dx, 0x3F9
+    xor eax, eax
+    out dx, al
+    mov esi, offset boot_cpu_message
+send_cpu_message:
+    lodsb
+    test al, al
+    jz boot_bad
+    mov ah, al
+    mov dx, 0x3FD
+    mov ecx, 65536
+wait_cpu_uart:
+    in al, dx
+    test al, 0x20
+    jnz send_cpu_char
+    loop wait_cpu_uart
+    jmp boot_bad
+send_cpu_char:
+    mov dx, 0x3F8
+    mov al, ah
+    out dx, al
+    jmp send_cpu_message
+
 boot_bad:
     cli
 1:  hlt
@@ -83,6 +156,7 @@ halt_forever:
     jmp halt_forever
 
 .section .rodata, "a"
+boot_cpu_message: .asciz "GENESIS_CPU_UNSUPPORTED: x86-64, PAE and MSR required\r\n"
 .align 8
 gdt:
     .quad 0

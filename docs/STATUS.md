@@ -1,5 +1,11 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: diagnóstico antes de entrar em modo de 64 bits
+
+- O bootstrap testa CPUID, PAE, MSR e long mode antes de habilitar a paginação de 64 bits; preserva o ponteiro do Multiboot. Se a CPU não atende ao mínimo, tenta imprimir a causa em COM1 e para, sem entrar no kernel. A espera pelo transmissor tem limite.
+- No perfil Pentium III de 32 bits, a revisão anterior saía do QEMU sem mensagem; nesta, a VM anuncia `GENESIS_CPU_UNSUPPORTED` e o núcleo não é alcançado. O roteiro não considera silêncio, saída do emulador ou mensagem duplicada como sucesso.
+- `make clean check smoke-matrix smoke-cpus smoke-unsupported-cpu`: 15 testes Python, sete executáveis C, cinco boots positivos e um teste de CPU incompatível no QEMU. Não identifica o processador do PC físico nem promete compatibilidade com ele.
+
 ## 2026-12-04: diagnóstico de CPU e perfis no emulador
 
 - O núcleo lê o identificador de fabricante e família/modelo/revisão via CPUID e mostra apenas esses dados na serial. Não consulta números de série, não transmite telemetria e não altera frequências ou opções de firmware.

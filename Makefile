@@ -5,7 +5,7 @@ CFLAGS = -m64 -mcmodel=large -mno-red-zone -mgeneral-regs-only -fno-pie -fno-pic
 BUILD = build
 OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/boot_memory.o $(BUILD)/cpu_x86.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
 
-.PHONY: all check test iso run smoke smoke-matrix smoke-cpus clean
+.PHONY: all check test iso run smoke smoke-matrix smoke-cpus smoke-unsupported-cpu clean
 all: $(BUILD)/genesis.elf
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -59,6 +59,8 @@ smoke-matrix: iso
 	@set -e; for mem in 128 256 512; do echo "QEMU: $$mem MiB"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --memory-mib $$mem; done
 smoke-cpus: iso
 	@set -e; for cpu in qemu64 core2duo; do echo "QEMU CPU: $$cpu"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --cpu $$cpu; done
+smoke-unsupported-cpu: iso
+	python3 tools/qemu_unsupported_cpu.py $(BUILD)/genesis.iso
 run: iso
 	qemu-system-x86_64 -machine accel=tcg -boot d -cdrom $(BUILD)/genesis.iso -m 256M -display none -serial stdio -monitor none -no-reboot
 clean:

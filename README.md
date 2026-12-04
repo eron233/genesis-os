@@ -8,7 +8,7 @@ Kernel experimental independente, inicialmente x86-64. O sistema operacional Gê
 
 **Branch `main`:** somente escopo documental até a homologação.
 
-Nenhuma versão é adequada para instalação em hardware pessoal. Não há sistema de arquivos, rede, drivers gráficos, processos de usuário ou UEFI nativo.
+O bootstrap exige CPU x86-64 com PAE e MSR; um processador exclusivamente de 32 bits não inicia este kernel. Nenhuma versão é adequada para instalação em hardware pessoal. Não há sistema de arquivos, rede, drivers gráficos, processos de usuário ou UEFI nativo.
 
 ## Compilar no Linux x86-64
 
@@ -28,6 +28,7 @@ Para comprovar a inicialização em máquina virtual BIOS, instale QEMU x86, GRU
 make smoke     # gera build/genesis.iso e verifica a saída serial
 make smoke-matrix # repete com 128, 256 e 512 MiB
 make smoke-cpus   # valida fabricante e assinatura nos perfis qemu64 e core2duo
+make smoke-unsupported-cpu # verifica rejeição do perfil Pentium III de 32 bits
 make run       # inicializa a mesma ISO, sem disco virtual
 ```
 
