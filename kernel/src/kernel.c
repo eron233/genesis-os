@@ -8,6 +8,10 @@
 #include "cpu_x86.h"
 #include "frame_pool.h"
 
+#ifdef GENESIS_PIT_PROBE
+#include "pit_probe.h"
+#endif
+
 #if GENESIS_RUST_ABI
 extern uint64_t genesis_rust_abi_probe(uint64_t value);
 #endif
@@ -92,6 +96,14 @@ void kernel_main(uint32_t boot_info) {
         for (;;) __asm__ volatile ("cli; hlt");
     }
     print("GENESIS_RUST_ABI_CHECK: OK\n", 0x0A);
+#endif
+#ifdef GENESIS_PIT_PROBE
+    print("GENESIS_PIT_WAIT: IRQ0\n", 0x07);
+    const uint64_t timer_ticks = genesis_pit_probe();
+    print("GENESIS_PIT_TICKS: ", 0x07);
+    print_number(timer_ticks);
+    print("\n", 0x07);
+    print("GENESIS_PIT_CHECK: OK\n", 0x0A);
 #endif
     print("GENESIS_KERNEL_READY: stage0 exception bootstrap\n", 0x0A);
     print("Sistema parado com seguranca (hlt).\n", 0x07);

@@ -1,5 +1,5 @@
 /* Exceptions 0..31: vector, error code, RIP, CS, RFLAGS.
- * CPL0 only. IST, IRQ routing and userspace are NOT supported.
+ * CPL0 only. No IST or userspace; optional legacy PIC smoke vectors.
  */
 .intel_syntax noprefix
 .section .text, "ax"
@@ -52,6 +52,11 @@ GENESIS_NOERROR 28
 GENESIS_ERROR 29
 GENESIS_ERROR 30
 GENESIS_NOERROR 31
+#ifdef GENESIS_PIT_PROBE
+GENESIS_NOERROR 32
+GENESIS_NOERROR 39
+GENESIS_NOERROR 47
+#endif
 
 genesis_isr_common:
     cld

@@ -3,7 +3,7 @@ LD ?= ld
 GRUB_MKRESCUE ?= grub-mkrescue
 RUSTC ?= rustc
 CFLAGS = -m64 -mcmodel=large -mno-red-zone -mgeneral-regs-only -fno-pie -fno-pic -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -ffreestanding -Wall -Wextra -Werror -O2 -Ikernel/include
-BUILD = $(if $(filter 1,$(RUST_ABI)),build/rust,build)
+BUILD = build$(if $(filter 1,$(RUST_ABI)),/rust)$(if $(filter 1,$(PIT_PROBE)),/pit)
 OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/boot_memory.o $(BUILD)/cpu_x86.o $(BUILD)/frame_pool.o $(BUILD)/frame_pool_boot.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
 
 ifeq ($(RUST_ABI),1)
@@ -12,14 +12,20 @@ RUST_PROBE_CFLAGS := -DGENESIS_RUST_ABI=1
 RUST_SMOKE_FLAGS := --expect-rust-abi
 endif
 
-.PHONY: all check test iso run smoke smoke-matrix smoke-cpus smoke-unsupported-cpu smoke-rust clean
+ifeq ($(PIT_PROBE),1)
+OBJS += $(BUILD)/pit_probe.o
+PIT_PROBE_CFLAGS := -DGENESIS_PIT_PROBE=1
+PIT_SMOKE_FLAGS := --expect-timer
+endif
+
+.PHONY: all check test iso run smoke smoke-matrix smoke-cpus smoke-unsupported-cpu smoke-rust smoke-pit clean
 all: $(BUILD)/genesis.elf
 $(BUILD):
 	mkdir -p $(BUILD)
 $(BUILD)/boot.o: boot/x86_64/boot.S | $(BUILD)
 	$(CC) -m64 -c -o $@ $<
-$(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h kernel/include/boot_memory.h kernel/include/cpu_x86.h kernel/include/frame_pool.h | $(BUILD)
-	$(CC) $(CFLAGS) $(RUST_PROBE_CFLAGS) -c -o $@ $<
+$(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h kernel/include/boot_memory.h kernel/include/cpu_x86.h kernel/include/frame_pool.h kernel/include/pit_probe.h | $(BUILD)
+	$(CC) $(CFLAGS) $(RUST_PROBE_CFLAGS) $(PIT_PROBE_CFLAGS) -c -o $@ $<
 $(BUILD)/rust_abi_probe.o: experiments/rust-abi/probe.rs | $(BUILD)
 	$(RUSTC) --edition=2021 --target x86_64-unknown-none --crate-type=lib --emit=obj -C panic=abort -C relocation-model=static -C opt-level=2 -o $@ $<
 $(BUILD)/boot_memory.o: kernel/src/boot_memory.c kernel/include/boot_memory.h kernel/include/frame_pool.h | $(BUILD)
@@ -34,10 +40,12 @@ $(BUILD)/scheduler.o: kernel/src/scheduler.c kernel/include/scheduler.h | $(BUIL
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/serial.o: kernel/src/serial.c kernel/include/serial.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
-$(BUILD)/interrupt_stubs.o: kernel/arch/x86_64/interrupt_stubs.S | $(BUILD)
-	$(CC) -m64 -c -o $@ $<
-$(BUILD)/interrupts.o: kernel/src/interrupts.c kernel/include/idt.h kernel/include/serial.h | $(BUILD)
+$(BUILD)/pit_probe.o: kernel/src/pit_probe.c kernel/include/pit_probe.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
+$(BUILD)/interrupt_stubs.o: kernel/arch/x86_64/interrupt_stubs.S | $(BUILD)
+	$(CC) $(PIT_PROBE_CFLAGS) -m64 -c -o $@ $<
+$(BUILD)/interrupts.o: kernel/src/interrupts.c kernel/include/idt.h kernel/include/serial.h kernel/include/pit_probe.h | $(BUILD)
+	$(CC) $(CFLAGS) $(PIT_PROBE_CFLAGS) -c -o $@ $<
 $(BUILD)/idt_gate.o: kernel/src/idt_gate.c kernel/include/idt.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/genesis.elf: $(OBJS) linker.ld
@@ -67,13 +75,15 @@ $(BUILD)/genesis.iso: $(BUILD)/genesis.elf boot/grub/grub.cfg
 	cp boot/grub/grub.cfg $(BUILD)/iso-root/boot/grub/grub.cfg
 	$(GRUB_MKRESCUE) -o $@ $(BUILD)/iso-root
 smoke: iso
-	python3 tools/qemu_smoke.py $(BUILD)/genesis.iso $(RUST_SMOKE_FLAGS)
+	python3 tools/qemu_smoke.py $(BUILD)/genesis.iso $(RUST_SMOKE_FLAGS) $(PIT_SMOKE_FLAGS)
 smoke-rust:
 	$(MAKE) BUILD=build/rust RUST_ABI=1 check smoke
+smoke-pit:
+	$(MAKE) PIT_PROBE=1 check smoke-matrix smoke-cpus
 smoke-matrix: iso
-	@set -e; for mem in 128 256 512; do echo "QEMU: $$mem MiB"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --memory-mib $$mem $(RUST_SMOKE_FLAGS); done
+	@set -e; for mem in 128 256 512; do echo "QEMU: $$mem MiB"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --memory-mib $$mem $(RUST_SMOKE_FLAGS) $(PIT_SMOKE_FLAGS); done
 smoke-cpus: iso
-	@set -e; for cpu in qemu64 core2duo; do echo "QEMU CPU: $$cpu"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --cpu $$cpu $(RUST_SMOKE_FLAGS); done
+	@set -e; for cpu in qemu64 core2duo; do echo "QEMU CPU: $$cpu"; python3 tools/qemu_smoke.py $(BUILD)/genesis.iso --cpu $$cpu $(RUST_SMOKE_FLAGS) $(PIT_SMOKE_FLAGS); done
 smoke-unsupported-cpu: iso
 	python3 tools/qemu_unsupported_cpu.py $(BUILD)/genesis.iso
 run: iso

@@ -1,5 +1,12 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: cinco interrupções do temporizador no QEMU
+
+- `make smoke-pit` gera uma imagem opcional em `build/pit`. IRQ0 é a única linha liberada; as interrupções acordam o processador em `hlt`, são confirmadas uma a uma e a imagem volta com ambos os PICs mascarados. O smoke exige cinco interrupções antes de o núcleo ficar pronto. A imagem padrão permanece sem o probe.
+- A imagem anterior falhou com o novo requisito. A imagem experimental passou em 128, 256 e 512 MiB e nos perfis qemu64/AuthenticAMD e core2duo/GenuineIntel. O tempo limite é do teste no host; não é driver para máquinas físicas, relógio calibrado ou scheduler preemptivo.
+- Uma imagem de controle sem EOI travou esperando a repetição e foi rejeitada pelo tempo limite do smoke. A suíte teve 19 testes Python e sete executáveis C; a variante C + Rust + PIT também inicializou.
+- Referência de `STI` e `HLT`: [manual Intel de instruções](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html). O probe não instala em disco e não modifica BIOS.
+
 ## 2026-12-04: primeira chamada Rust bare-metal no emulador
 
 - A função da revisão `b5be79e` é compilada como objeto Rust `no_std` para `x86_64-unknown-none`, ligada ao núcleo experimental e chamada pelo C em três vetores conhecidos. `nm -u` não encontrou símbolos indefinidos no objeto Rust; a imagem padrão não contém o símbolo. O carregamento padrão ainda não exige Rust.

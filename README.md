@@ -51,3 +51,10 @@ Veja `docs/ARCHITECTURE.md`, `docs/STATUS.md` e `AGENTS.md`.
 ## Isolamento e promoção
 
 Sem GitHub Actions, sem rebase e sem atualizações de produção. A Íris privada permanece em `eron233/jarvis_core`. Alterações devem ser validadas em `lab`, depois promovidas apenas com evidência e autorização.
+
+### IRQ de temporizador (somente QEMU)
+
+`make smoke-pit` compila uma imagem experimental separada. Ela espera cinco
+interrupções reais do PIT do PC virtual, via PIC remapeado, e volta com as
+interrupções mascaradas. Não habilita escalonamento preemptivo e não é um teste
+de precisão do relógio. Não use essa configuração em uma máquina física.
