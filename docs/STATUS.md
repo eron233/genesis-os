@@ -1,5 +1,10 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: protótipo de páginas em arena delimitada
+
+- Componente independente seleciona e devolve até 64 páginas de 4 KiB de uma arena fornecida pelo chamador. Valida alinhamento, limites, esgotamento, devolução dupla e transbordamento; o teste cobre o último bit da máscara. Não acessa a memória das páginas nem está ligado ao boot.
+- `make clean check smoke-matrix` passou: 13 testes Python, cinco executáveis C e os três boots QEMU. Para integrar, ainda falta construir uma arena que exclua comprovadamente as regiões ocupadas (kernel, estruturas de boot e recursos reservados). O protótipo não implementa concorrência, limpeza ou gerenciamento de toda a RAM.
+
 ## 2026-12-04: mapa de memória e matriz de boot
 
 - O bootstrap preserva o ponteiro Multiboot1 de 32 bits ao entrar no núcleo x86-64. O núcleo lê o mapa na região inicial mapeada, valida tamanho/limites e publica na serial o número de entradas e a soma da RAM marcada como utilizável. Não reserva nem aloca páginas ainda; a soma não é um inventário de páginas livres.
