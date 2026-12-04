@@ -1,5 +1,11 @@
 # Gênesis OS: estado do laboratório
 
+## 2026-12-04: alocação demonstrada no boot em arena própria
+
+- O núcleo reserva quatro páginas alinhadas (16 KiB) na própria imagem. Durante o boot, o protótipo entrega as quatro páginas, verifica esgotamento, escreve e lê padrões diferentes no início e no fim de cada página, devolve uma página e confirma sua reutilização e a rejeição de devolução dupla.
+- O smoke rodado contra a imagem anterior falhou pela ausência de `GENESIS_FRAME_POOL_CHECK: OK`. Depois da integração, `make clean check smoke-matrix smoke-cpus smoke-unsupported-cpu` passou: 15 testes Python, sete executáveis C, cinco boots positivos e um teste do perfil incompatível.
+- O teste não aloca a RAM descoberta no mapa, não usa regiões do GRUB/firmware e não implementa heap, memória de processos ou alocação concorrente. A escolha de uma arena física dinâmica continua dependente de um inventário completo das reservas.
+
 ## 2026-12-04: diagnóstico antes de entrar em modo de 64 bits
 
 - O bootstrap testa CPUID, PAE, MSR e long mode antes de habilitar a paginação de 64 bits; preserva o ponteiro do Multiboot. Se a CPU não atende ao mínimo, tenta imprimir a causa em COM1 e para, sem entrar no kernel. A espera pelo transmissor tem limite.

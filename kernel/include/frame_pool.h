@@ -16,4 +16,6 @@ typedef struct {
 bool genesis_frame_pool_init(genesis_frame_pool_t *pool, uint64_t base, size_t pages);
 bool genesis_frame_pool_take(genesis_frame_pool_t *pool, uint64_t *out);
 bool genesis_frame_pool_release(genesis_frame_pool_t *pool, uint64_t address);
+/* Boot-only probe over four pages owned by the kernel image. */
+bool genesis_frame_pool_boot_selfcheck(void);
 #endif

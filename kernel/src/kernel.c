@@ -6,6 +6,7 @@
 #include "idt.h"
 #include "boot_memory.h"
 #include "cpu_x86.h"
+#include "frame_pool.h"
 
 static volatile uint16_t *const vga = (volatile uint16_t *)(uintptr_t)0xB8000;
 static size_t cursor;
@@ -64,6 +65,11 @@ void kernel_main(uint32_t boot_info) {
     print("\nGENESIS_MEMORY_MAP_USABLE_BYTES: ", 0x07);
     print_number(memory.usable_bytes);
     print("\n", 0x07);
+    if (!genesis_frame_pool_boot_selfcheck()) {
+        print("GENESIS_FRAME_POOL_CHECK: FAIL\n", 0x0C);
+        for (;;) __asm__ volatile ("cli; hlt");
+    }
+    print("GENESIS_FRAME_POOL_CHECK: OK\n", 0x0A);
     print("Kernel independente carregado (modo longo, 64 bits).\n", 0x0A);
     print("Memoria temporaria: identidade 1 GiB. Sem usuario, drivers ou disco.\n", 0x07);
     print("Proximo: alocacao fisica, heap, processos e syscalls.\n", 0x07);

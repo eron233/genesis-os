@@ -3,7 +3,7 @@ LD ?= ld
 GRUB_MKRESCUE ?= grub-mkrescue
 CFLAGS = -m64 -mcmodel=large -mno-red-zone -mgeneral-regs-only -fno-pie -fno-pic -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -ffreestanding -Wall -Wextra -Werror -O2 -Ikernel/include
 BUILD = build
-OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/boot_memory.o $(BUILD)/cpu_x86.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
+OBJS = $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/boot_memory.o $(BUILD)/cpu_x86.o $(BUILD)/frame_pool.o $(BUILD)/frame_pool_boot.o $(BUILD)/scheduler.o $(BUILD)/serial.o $(BUILD)/interrupts.o $(BUILD)/idt_gate.o $(BUILD)/interrupt_stubs.o
 
 .PHONY: all check test iso run smoke smoke-matrix smoke-cpus smoke-unsupported-cpu clean
 all: $(BUILD)/genesis.elf
@@ -11,11 +11,15 @@ $(BUILD):
 	mkdir -p $(BUILD)
 $(BUILD)/boot.o: boot/x86_64/boot.S | $(BUILD)
 	$(CC) -m64 -c -o $@ $<
-$(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h kernel/include/boot_memory.h kernel/include/cpu_x86.h | $(BUILD)
+$(BUILD)/kernel.o: kernel/src/kernel.c kernel/include/scheduler.h kernel/include/idt.h kernel/include/serial.h kernel/include/boot_memory.h kernel/include/cpu_x86.h kernel/include/frame_pool.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/boot_memory.o: kernel/src/boot_memory.c kernel/include/boot_memory.h kernel/include/frame_pool.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/cpu_x86.o: kernel/src/cpu_x86.c kernel/include/cpu_x86.h | $(BUILD)
+	$(CC) $(CFLAGS) -c -o $@ $<
+$(BUILD)/frame_pool.o: kernel/src/frame_pool.c kernel/include/frame_pool.h | $(BUILD)
+	$(CC) $(CFLAGS) -c -o $@ $<
+$(BUILD)/frame_pool_boot.o: kernel/src/frame_pool_boot.c kernel/include/frame_pool.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(BUILD)/scheduler.o: kernel/src/scheduler.c kernel/include/scheduler.h | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
