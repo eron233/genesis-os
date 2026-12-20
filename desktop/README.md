@@ -114,3 +114,9 @@ O primeiro alvo compila/roda o teste C e compila o objeto freestanding sem ligá
 ### Evidência do produtor C
 
 Na revisão 3589681b2af1bba5681edd2de06e3531781bc524, os cinco arquivos C/header/teste do produtor foram reconstruídos localmente e seus hashes Git de blob comparados com os arquivos remotos: todos coincidiram. GCC (cc) e Clang compilaram e executaram o teste com `-Wall -Wextra -Werror -std=c11 -fsanitize=undefined`; ambos imprimiram `Scheduler snapshot: OK`. Ambos também compilaram o objeto freestanding com as flags do Makefile, e `nm -u` não apontou símbolos indefinidos. Isso valida o produtor e o vetor binário esperado no host, não a interoperabilidade executada com Rust nem boot. Não foi feito checkout integral, nem executado o alvo make completo.
+
+## Nona etapa: planejamento de memória para serviços futuros
+
+Adicionado `kernel/src/memory_plan.c`, ainda separado do boot, com bitmap para até 16.384 páginas, exclusão de reservas parciais, contagem sem duplicações e rejeição de intervalos inválidos. A implementação C acompanha as interfaces do bootstrap existente; novos componentes de aplicação continuam Rust. O mapa de regiões completo, alocação real, memória virtual e heap ainda não existem nesta integração.
+
+`make test-memory-plan` reproduz testes unitários e o oráculo de 2.000 casos determinísticos. Localmente os três arquivos C/header/teste foram compilados com GCC e Clang, com AddressSanitizer e UndefinedBehaviorSanitizer; ambos imprimiram `Memory plan: OK`. Ambos os objetos freestanding foram compilados e `nm -u` não retornou símbolos indefinidos. Um oráculo Python equivalente ao script publicado passou 2.000 casos sintéticos usando biblioteca compartilhada GCC. Ainda não foi executado o alvo Makefile completo. Rust/Cargo/QEMU indisponíveis; DNS do GitHub impede checkout integral. Nenhuma RAM real foi acessada, nenhum boot validado.

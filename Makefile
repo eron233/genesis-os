@@ -101,3 +101,12 @@ test-desktop-bridge: | $(BUILD)
 	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_scheduler_snapshot.c kernel/src/scheduler_snapshot.c kernel/src/scheduler.c -o $(BUILD)/test_scheduler_snapshot
 	./$(BUILD)/test_scheduler_snapshot
 	$(CC) $(CFLAGS) -c kernel/src/scheduler_snapshot.c -o $(BUILD)/scheduler_snapshot.o
+
+# Host-only planner, not linked into the boot image.
+.PHONY: test-memory-plan
+test-memory-plan: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/memory_plan.c tests/test_memory_plan.c -o $(BUILD)/test_memory_plan
+	./$(BUILD)/test_memory_plan
+	$(CC) -std=c11 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O2 -Ikernel/include -c kernel/src/memory_plan.c -o $(BUILD)/memory_plan.o
+	$(CC) -shared -fPIC -O2 -Ikernel/include kernel/src/memory_plan.c -o $(BUILD)/memory_plan.so
+	python3 tests/memory_plan_oracle.py ./$(BUILD)/memory_plan.so

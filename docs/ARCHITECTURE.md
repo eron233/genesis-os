@@ -20,3 +20,9 @@ O núcleo portável inicial está em `desktop/core`, separado da compilação do
 O formato GSD1 é uma fronteira de dados de diagnóstico versionada entre o demonstrador C de escalonamento e o consumidor Rust. Não é syscall, IPC, API de processos nem interface de produção. Cabeçalho de 16 bytes: magic ASCII GSD1, quantidade u16 LE, cursor u16 LE, sequência u64 LE; seguido por IDs u64 LE. Limite 64 IDs, tamanho exato, IDs não nulos/únicos, sequência não nula. A sequência é fornecida pelo chamador e o consumidor rejeita regressões. O produtor pressupõe exclusão de mutação concorrente e buffer de saída disjunto; nenhuma chamada de usuário está conectada.
 
 Antes de ligar aplicativos a serviços reais: validar Rust e QEMU; consolidar memória e heap; estabelecer processos e isolamento, IPC e autorização; conectar VFS e métricas reais; só então substituir dados sintéticos do desktop. Não inventar métricas de CPU/RAM a partir do demonstrador.
+
+## Planejador de páginas físicas (host-only)
+
+O módulo C `memory_plan` normaliza uma janela alinhada de até 64 MiB (16.384 páginas de 4 KiB) em bitmap de 2 KiB. Marca somente páginas integralmente contidas em uma região utilizável; regiões reservadas têm precedência mesmo se ocupam um único byte. Sobreposições não duplicam a contagem. Não une fragmentos utilizáveis parciais, por conservadorismo. Não interpreta o mapa Multiboot diretamente e depende de uma lista completa de reservas fornecida pelo chamador. Não lê/escreve RAM física, não aloca, não zera páginas e não é uma autoridade de propriedade.
+
+Próximo gate: inventário completo de regiões reservadas do carregador, kernel, firmware e dispositivos; conversão do mapa validado em intervalos; validação do plano no QEMU sem alocar páginas externas. Só então implementar propriedade e liberação de páginas, limpeza e sincronização. O módulo não é ligado à imagem de boot e não altera o alocador antigo.
