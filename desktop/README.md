@@ -57,3 +57,13 @@ Os novos modelos são Rust próprio do Gênesis, utilizando os algoritmos import
 - `services`: traits locais para VFS, snapshots de processos e armazenamento atômico de preferências. Adaptador de atualização de tarefas preserva estado diante de erro. Não são protocolo de IPC nem mecanismos de autorização; a implementação confiável do serviço deve aplicar permissões.
 
 Os limites são escolhas iniciais, sujeitos a benchmarks e paginação. Nenhum destes módulos acrescenta telemetria, acesso à rede ou dependências externas. 10 testes novos escritos, não executados. Nesta sessão foram verificadas a ausência de rustc/Cargo/QEMU e a falha de DNS para github.com no ambiente local. A compilação do kernel e o boot continuam pendentes; não promover para main.
+
+## Quarta etapa: infraestrutura gráfica portável
+
+- `geometry`: pontos e retângulos com limites semiabertos, interseção, translação verificada e coordenadas negativas.
+- `raster`: desenho de retângulos e cópia opaca XRGB8888 com clipping, verificação de stride e buffer. Usa memória fornecida pelo chamador; não aloca e não acessa hardware. Limite inicial 8192 pixels por dimensão, não um orçamento total de VRAM.
+- `input`: eventos normalizados de teclado, texto, mouse, scroll e perda de foco; reconhecimento local de Alt+Tab, Super+Espaço e Ctrl+Shift+Esc sem repetir ações ao manter tecla pressionada. Atalhos são escolhas experimentais; não há driver ou captura global.
+- `workspace`: cena de até 16 áreas de trabalho e 1024 janelas, ordem de sobreposição, foco, minimização, restauração, movimentação e hit-test. O compositor futuro será a autoridade de IDs e eventos; a cena não implementa isolamento de processos.
+- `widgets`: primeiro botão reutilizável, estados normal, hover, pressionado e desabilitado, desenho de fundo e cancelamento por perda de foco. Ainda sem texto, navegação por teclado ou acessibilidade semântica.
+
+11 testes unitários novos. Nenhum compilado ou executado nesta revisão; verificação local confirmou ausência de rustc/Cargo/QEMU e falha de DNS no checkout Git. Não há alteração no boot. Próximo gate: executar toda a suíte e construir demonstração gráfica em buffer de memória; conectar a compositor e framebuffer reais somente após drivers e serviços validados. Os componentes acima são código próprio do Gênesis, não código gráfico importado de WinRust.

@@ -13,3 +13,8 @@ pub mod launcher;
 pub mod notifications;
 pub mod preferences;
 pub mod services;
+pub mod geometry;
+pub mod raster;
+pub mod input;
+pub mod workspace;
+pub mod widgets;
