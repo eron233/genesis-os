@@ -38,3 +38,12 @@ O alvo bare-metal precisa ser instalado previamente. Compilar a biblioteca para 
 6. Implementar interfaces completas dos aplicativos e medir RAM, latência e CPU sob carga equivalente. Integrar Nimbo somente após rede, isolamento e motor validados.
 
 As origens e licenças estão em [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Segunda etapa: modelos de aplicativos
+
+- `explorer`: snapshots de diretório, listagem filtrada, ordenação e histórico limitado a 128 entradas em cada direção. O serviço VFS ainda deve fornecer entradas autorizadas; não há acesso a disco.
+- `processes`: snapshots ordenados por sequência, seleção por PID + geração, filtros e ordenação por nome, memória e CPU. Não lê processos reais nem encerra processos.
+- `launcher`: catálogo local de IDs de aplicativos e busca do menu Iniciar; nenhuma execução de comandos.
+- `file_search`: ranking com limite de 256 resultados e limites de tamanho para entradas; evita armazenar todos os resultados intermediários. A classificação de nomes permanece uma heurística, não uma pesquisa linguística completa.
+
+Os novos modelos são Rust próprio do Gênesis, utilizando os algoritmos importados anteriormente. O limite das listagens em memória é 16.384 registros; paginação e tratamento de falhas de alocação devem ser implementados nos futuros adaptadores. A identidade de processo é um modelo, não uma garantia de segurança do kernel. IDs de arquivo e aplicativo não são permissões. O ambiente desta revisão não disponibiliza rustc, Cargo ou QEMU, e a resolução DNS do GitHub para checkout falhou; testes adicionados, não executados.

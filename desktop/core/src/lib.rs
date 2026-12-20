@@ -7,3 +7,6 @@ pub mod file_search;
 pub mod photo_cache;
 pub mod shell;
 pub mod storage;
+pub mod explorer;
+pub mod processes;
+pub mod launcher;

@@ -13,6 +13,8 @@ fn is_sep(c: char) -> bool {
 /// fzf-like subsequence score; `None` unless every query char appears in order.
 /// Leftmost greedy match (shortcut: not optimal alignment; upgrade if ranking feels off).
 pub fn score(candidate: &str, query: &str) -> Option<i32> {
+    // Bound both runtime and i32 score arithmetic before scanning.
+    if candidate.len() > 4096 || query.len() > 256 { return None; }
     let mut q = query.chars().map(lower).peekable();
     let mut total = 0i32;
     let mut prev: Option<usize> = None; // index of previous match
@@ -48,9 +50,19 @@ pub struct Candidate {
 }
 
 pub fn rank<'a>(cands: &'a [Candidate], query: &str, limit: usize) -> Vec<(&'a Candidate, i32)> {
-    let mut v: Vec<_> = cands.iter().filter_map(|c| score(&c.text, query).map(|s| (c, s))).collect();
-    v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.text.cmp(&b.0.text)));
-    v.truncate(limit);
+    // Keep only the best K entries; no allocation proportional to catalog size.
+    let limit = limit.min(256);
+    let mut v: Vec<(&Candidate, i32)> = Vec::new();
+    if limit == 0 { return v; }
+    for c in cands {
+        let Some(s) = score(&c.text, query) else { continue };
+        let pos = v.partition_point(|&(other, os)| {
+            os > s || (os == s && (other.text.as_str(), other.target.as_str()) <= (c.text.as_str(), c.target.as_str()))
+        });
+        if pos >= limit { continue; }
+        if v.len() == limit { v.pop(); }
+        v.insert(pos, (c, s));
+    }
     v
 }
 
@@ -76,4 +88,17 @@ mod tests {
         assert_eq!(r[1].0.text, "Documents");
     }
 
+    #[test]
+    fn bounded_and_deterministic() {
+        let cands = [
+            Candidate { text: "docs".into(), target: "z".into() },
+            Candidate { text: "docs".into(), target: "a".into() },
+        ];
+        assert_eq!(rank(&cands, "doc", 1)[0].0.target, "a");
+        assert!(rank(&cands, "", 0).is_empty());
+        assert_eq!(score(&"a".repeat(4097), "a"), None);
+        assert_eq!(score("a", &"a".repeat(257)), None);
+        let many: Vec<_> = (0..300).map(|_| Candidate { text: "a".into(), target: "a".into() }).collect();
+        assert_eq!(rank(&many, "a", 999).len(), 256);
+    }
 }

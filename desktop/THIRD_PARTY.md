@@ -9,3 +9,5 @@ Importação parcial, sem executáveis, sem dependências Win32 e sem instalaç�
 | [WinRust](https://github.com/Lemxy/WinRust) | 815effb09437627b216fdfeb3903011d03a63489 | plugins/photoview/src/cache.rs | Imports de alloc; cache e testes originais |
 
 Nenhuma interface gráfica, binário, marca visual, registro do Windows, serviço de instalação, integração externa ou política de controle de processos foi importada. Revisar cada novo arquivo e suas dependências antes de ampliar a integração.
+
+Segunda etapa: ranking do rexplorer adaptado adicionalmente para limitar entradas a 4096 bytes, consultas a 256 bytes e resultados a 256; desempate por texto e destino. Modelos explorer, processes e launcher são novos e reutilizam os algoritmos já atribuídos.
