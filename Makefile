@@ -177,3 +177,9 @@ test-vm-sync: test-vm-model
 test-vm-lifecycle-sync: test-vm-sync
 	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/vm_sync.c kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_lifecycle_sync.c -o $(BUILD)/test_vm_lifecycle_sync
 	timeout 30 ./$(BUILD)/test_vm_lifecycle_sync
+
+.PHONY: test-paging-codec
+test-paging-codec: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_codec.c tests/test_paging_codec.c -o $(BUILD)/test_paging_codec
+	./$(BUILD)/test_paging_codec
+	$(CC) $(CFLAGS) -c kernel/src/paging_codec.c -o $(BUILD)/paging_codec.o
