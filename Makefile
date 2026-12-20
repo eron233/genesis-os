@@ -166,3 +166,9 @@ test-vm-model: test-page-arena-sync
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_model.c -o $(BUILD)/test_vm_model
 	./$(BUILD)/test_vm_model
 	$(CC) $(CFLAGS) -c kernel/src/vm_model.c -o $(BUILD)/vm_model.o
+
+.PHONY: test-vm-sync
+test-vm-sync: test-vm-model
+	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/vm_sync.c kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_sync.c -o $(BUILD)/test_vm_sync
+	timeout 30 ./$(BUILD)/test_vm_sync
+	$(CC) $(CFLAGS) -c kernel/src/vm_sync.c -o $(BUILD)/vm_sync.o
