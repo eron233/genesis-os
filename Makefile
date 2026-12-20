@@ -148,3 +148,9 @@ test-page-leases: | $(BUILD)
 test-page-lifecycle: test-page-leases test-boot-framebuffer
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/page_leases.c kernel/src/boot_reservations.c kernel/src/memory_inventory.c kernel/src/memory_plan.c kernel/src/framebuffer_reservation.c tests/test_page_lifecycle.c -o $(BUILD)/test_page_lifecycle
 	./$(BUILD)/test_page_lifecycle
+
+.PHONY: test-page-arena
+test-page-arena: test-page-leases
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/page_arena.c kernel/src/page_leases.c tests/test_page_arena.c -o $(BUILD)/test_page_arena
+	./$(BUILD)/test_page_arena
+	$(CC) $(CFLAGS) -c kernel/src/page_arena.c -o $(BUILD)/page_arena.o
