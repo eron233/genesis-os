@@ -75,3 +75,12 @@ Os limites são escolhas iniciais, sujeitos a benchmarks e paginação. Nenhum d
 - `theme`: cores semânticas claras e escuras, seleção explícita ou conforme sistema, métricas compartilhadas calculadas em 75–300% e propagação de preferência de movimento reduzido. As cores e métricas são provisórias; contraste e acessibilidade completos ainda não foram auditados. A escala do layout não implica escala fracionária dos glifos.
 
 8 testes novos de geometria de desenho, clipping, entradas inválidas, limites e seleção de tema. Código escrito e publicado, não compilado: a busca local por rustc, Cargo, QEMU e resolução de github.com não retornou ferramentas/endereço. O kernel e o boot permanecem inalterados. Próximo gate: validar suíte e desenhar aplicações reais sobre buffer offscreen, antes de ampliar para fontes vetoriais e drivers.
+
+## Sexta etapa: primeiros painéis de aplicações
+
+- `app_views`: renderização offscreen de Arquivos, Tarefas, Iniciar, Pesquisa local e barra de tarefas. Usa os modelos existentes, ícones, tipografia e tema. Arquivos mostram nome e tamanho lógico; tarefas mostram nome e, quando há espaço, CPU amostrada e memória residente em MiB. Offset de listagem para arquivos/processos; busca e menu usam ranking limitado.
+- Cada quadro contém regiões clicáveis geradas pelo mesmo layout que desenha a interface. Retornam intenções com IDs estáveis de processos/arquivos/janelas ou destinos opacos de pesquisa/aplicativos. Não executam comandos, abrem arquivos nem acessam processos. O controlador futuro deve verificar o snapshot e encaminhar apenas eventos autorizados; descartar regiões antigas quando redesenhar.
+- Linhas incompletas e botões que não cabem ficam de fora da interação. Texto longo é recortado em limites Unicode, sem reticências; a fonte continua diagnóstica. O painel de tarefas usa colunas compactas; barra de tarefas usa ícones genéricos sem títulos. Não há edição de campo de pesquisa, navegação de teclado, scroll por evento, menu contextual, compositor, execução de aplicativos ou integração de drivers nesta etapa.
+- As funções atuais filtram/ordenam snapshots a cada chamada, e formatam detalhes em strings; cache de linhas, invalidação e paginação serão necessários antes de medir desempenho.
+
+5 novos testes offscreen escritos para seleção, clipping, IDs, busca e barra de tarefas. Nesta sessão, a verificação local não encontrou rustc, Cargo, QEMU ou resolução DNS do GitHub. Nenhum teste Rust executado, nenhum binário ou screenshot produzido. Não alterar o boot nem promover para main antes de validar.

@@ -21,3 +21,4 @@ pub mod widgets;
 pub mod typography;
 pub mod icons;
 pub mod theme;
+pub mod app_views;
