@@ -1,0 +1,9 @@
+#![no_std]
+#![forbid(unsafe_code)]
+// Portable desktop algorithms only. No kernel or Win32 bindings.
+extern crate alloc;
+pub mod task_filter;
+pub mod file_search;
+pub mod photo_cache;
+pub mod shell;
+pub mod storage;
