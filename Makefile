@@ -183,3 +183,9 @@ test-paging-codec: | $(BUILD)
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_codec.c tests/test_paging_codec.c -o $(BUILD)/test_paging_codec
 	./$(BUILD)/test_paging_codec
 	$(CC) $(CFLAGS) -c kernel/src/paging_codec.c -o $(BUILD)/paging_codec.o
+
+.PHONY: test-paging-tree
+test-paging-tree: test-paging-codec
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_tree.c kernel/src/paging_codec.c tests/test_paging_tree.c -o $(BUILD)/test_paging_tree
+	./$(BUILD)/test_paging_tree
+	$(CC) $(CFLAGS) -c kernel/src/paging_tree.c -o $(BUILD)/paging_tree.o
