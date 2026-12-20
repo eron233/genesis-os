@@ -78,3 +78,7 @@ O módulo vm_model mantém até oito espaços e 128 mapeamentos totais de págin
 ## Sincronização do modelo de memória virtual (host-only)
 
 A fachada vm_sync usa uma trava atômica única com acquire/release sobre a tabela de espaços, mapeamentos e arena. Todas as operações passam pelo mesmo gate; BUSY não executa a operação. A checagem de permissão isolada é informativa e pode ficar obsoleta; leitura e escrita revalidam sob a trava. As estatísticas são uma cópia coerente no instante da consulta. Inicializar antes de compartilhar, não reinicializar instâncias acessíveis, não copiar a estrutura, não contornar a fachada e manter buffers de E/S disjuntos. O chamador confiável deve atribuir epochs exclusivos e coordenar a vida útil de espaços; isso não é autenticação. Sem garantia de justiça, latência, SMP ou tratamento de interrupções. O teste concorrente usa pthreads apenas no host. O próximo gate é a representação auditável das tabelas de páginas x86-64 sem ativação, seguida de validação do boot e isolamento pela MMU.
+
+### Cobertura adicional do ciclo de vida concorrente
+
+O teste test_vm_lifecycle_sync cria e destrói um espaço a cada ciclo, além de mapear, ler, escrever e desmapear. Verifica W^X, identificadores encerrados, sentinelas externos, página reservada e disputa por um mapeamento. A fachada vm_sync permanece inalterada. A verificação de permissões em uma chamada isolada não reserva o mapeamento para chamadas posteriores; somente cada operação individual é serializada. Não há proteção real por MMU, integração com IRQ ou garantia de justiça.

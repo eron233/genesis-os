@@ -172,3 +172,8 @@ test-vm-sync: test-vm-model
 	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/vm_sync.c kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_sync.c -o $(BUILD)/test_vm_sync
 	timeout 30 ./$(BUILD)/test_vm_sync
 	$(CC) $(CFLAGS) -c kernel/src/vm_sync.c -o $(BUILD)/vm_sync.o
+
+.PHONY: test-vm-lifecycle-sync
+test-vm-lifecycle-sync: test-vm-sync
+	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/vm_sync.c kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_lifecycle_sync.c -o $(BUILD)/test_vm_lifecycle_sync
+	timeout 30 ./$(BUILD)/test_vm_lifecycle_sync
