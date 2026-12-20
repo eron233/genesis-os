@@ -99,3 +99,14 @@ cargo run --manifest-path desktop/core/Cargo.toml --locked --offline --example o
 ```
 
 Seis testes novos escritos, não executados. Nesta sessão a verificação direta constatou ausência de rustc, Cargo e QEMU, além de resolução DNS indisponível para github.com. Nenhuma imagem PPM, binário ou boot gerado. O compositor não integra a imagem do kernel. Próximo gate obrigatório: compilar/testar a biblioteca, rodar a demonstração e validar o boot existente antes da integração de drivers e serviços.
+
+## Oitava etapa: ponte diagnóstica kernel/desktop
+
+O escalonador em C continua sendo um demonstrador de IDs, sem processos ou troca de contexto. Adicionado exportador de snapshot GSD1 em C freestanding e consumidor Rust sem alocação, com limites, validação e rejeição de sequências repetidas. Um vetor de 32 bytes comum aos testes C e Rust define a interoperabilidade pretendida. A estrutura não é exibida como lista de processos reais e não entra na imagem de boot.
+
+```sh
+make test-desktop-bridge
+cargo test --manifest-path desktop/core/Cargo.toml --locked --offline
+```
+
+O primeiro alvo compila/roda o teste C e compila o objeto freestanding sem ligá-lo ao kernel. Três testes Rust novos, não executados nesta sessão. Rust/Cargo/QEMU indisponíveis; boot e execução real do desktop seguem não verificados. Consulte docs/ARCHITECTURE.md para os gates restantes.

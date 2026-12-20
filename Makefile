@@ -94,3 +94,10 @@ run: iso
 	qemu-system-x86_64 -machine accel=tcg -boot d -cdrom $(BUILD)/genesis.iso -m 256M -display none -serial stdio -monitor none -no-reboot
 clean:
 	rm -rf $(BUILD)
+
+# Host-side diagnostics bridge; not linked into the boot image.
+.PHONY: test-desktop-bridge
+test-desktop-bridge: | $(BUILD)
+	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_scheduler_snapshot.c kernel/src/scheduler_snapshot.c kernel/src/scheduler.c -o $(BUILD)/test_scheduler_snapshot
+	./$(BUILD)/test_scheduler_snapshot
+	$(CC) $(CFLAGS) -c kernel/src/scheduler_snapshot.c -o $(BUILD)/scheduler_snapshot.o

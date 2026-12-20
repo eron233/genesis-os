@@ -23,3 +23,4 @@ pub mod icons;
 pub mod theme;
 pub mod app_views;
 pub mod compositor;
+pub mod kernel_diagnostics;
