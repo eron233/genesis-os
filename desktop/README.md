@@ -67,3 +67,11 @@ Os limites são escolhas iniciais, sujeitos a benchmarks e paginação. Nenhum d
 - `widgets`: primeiro botão reutilizável, estados normal, hover, pressionado e desabilitado, desenho de fundo e cancelamento por perda de foco. Ainda sem texto, navegação por teclado ou acessibilidade semântica.
 
 11 testes unitários novos. Nenhum compilado ou executado nesta revisão; verificação local confirmou ausência de rustc/Cargo/QEMU e falha de DNS no checkout Git. Não há alteração no boot. Próximo gate: executar toda a suíte e construir demonstração gráfica em buffer de memória; conectar a compositor e framebuffer reais somente após drivers e serviços validados. Os componentes acima são código próprio do Gênesis, não código gráfico importado de WinRust.
+
+## Quinta etapa: fontes de diagnóstico, ícones e tema
+
+- `typography`: alfabeto bitmap original de 5×10 pixels, letras latinas básicas, dígitos, pontuação selecionada e caracteres portugueses pré-compostos. Minúsculas são desenhadas como maiúsculas; demais caracteres recebem glifo substituto visível. Linha única, até 512 caracteres Unicode, escala inteira 1–4, clipping, sem alocação. Não é motor Unicode completo, não faz shaping, normalização, bidi ou leitura de fontes TTF/OTF.
+- `icons`: 12 símbolos monocromáticos originais de 8×8 pixels, com escala inteira 1–8 e clipping, sem assets de terceiros.
+- `theme`: cores semânticas claras e escuras, seleção explícita ou conforme sistema, métricas compartilhadas calculadas em 75–300% e propagação de preferência de movimento reduzido. As cores e métricas são provisórias; contraste e acessibilidade completos ainda não foram auditados. A escala do layout não implica escala fracionária dos glifos.
+
+8 testes novos de geometria de desenho, clipping, entradas inválidas, limites e seleção de tema. Código escrito e publicado, não compilado: a busca local por rustc, Cargo, QEMU e resolução de github.com não retornou ferramentas/endereço. O kernel e o boot permanecem inalterados. Próximo gate: validar suíte e desenhar aplicações reais sobre buffer offscreen, antes de ampliar para fontes vetoriais e drivers.

@@ -18,3 +18,6 @@ pub mod raster;
 pub mod input;
 pub mod workspace;
 pub mod widgets;
+pub mod typography;
+pub mod icons;
+pub mod theme;
