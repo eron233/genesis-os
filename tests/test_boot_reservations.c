@@ -20,7 +20,7 @@ int main(void) {
     assert(r.ranges[3].end==base+516 && r.ranges[4].end==base+1029);
     const genesis_boot_reservations_t old=r;
     for (unsigned bit=0;bit<32;++bit) {
-        if (((1u<<0)|(1u<<1)|(1u<<2)|(1u<<3)|(1u<<6)|(1u<<9)) & (1u<<bit)) continue;
+        if (((1u<<0)|(1u<<1)|(1u<<2)|(1u<<3)|(1u<<6)|(1u<<9)|(1u<<12)) & (1u<<bit)) continue;
         put(data,(1u<<6)|(1u<<bit));
         assert(!genesis_boot_reservations(s,base,image,&r));
     }

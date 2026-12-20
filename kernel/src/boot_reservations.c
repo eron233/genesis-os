@@ -1,9 +1,10 @@
 #include "boot_reservations.h"
 #include "memory_inventory.h"
+#include "framebuffer_reservation.h"
 
 #define LIMIT (UINT64_C(1) << 30)
 #define INFO_BYTES 116u
-#define SUPPORTED ((1u<<0)|(1u<<1)|(1u<<2)|(1u<<3)|(1u<<6)|(1u<<9))
+#define SUPPORTED ((1u<<0)|(1u<<1)|(1u<<2)|(1u<<3)|(1u<<6)|(1u<<9)|(1u<<12))
 
 static const uint8_t *view(genesis_boot_snapshot_t s, uint64_t at, size_t n) {
     if (!s.bytes || !at || at < s.base || at >= LIMIT || n > LIMIT-at) return 0;
@@ -14,12 +15,15 @@ static const uint8_t *view(genesis_boot_snapshot_t s, uint64_t at, size_t n) {
 static uint32_t le32(const uint8_t *p) {
     return (uint32_t)p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24;
 }
-static bool append(genesis_boot_reservations_t *r, uint64_t begin, uint64_t end) {
-    if (begin >= end || end > LIMIT || r->count == GENESIS_BOOT_RESERVATION_MAX) return false;
+static bool append_range(genesis_boot_reservations_t *r, uint64_t begin, uint64_t end) {
+    if (begin >= end || r->count == GENESIS_BOOT_RESERVATION_MAX) return false;
     for (size_t i=0; i<r->count; ++i)
         if (begin < r->ranges[i].end && r->ranges[i].begin < end) return false;
     r->ranges[r->count++] = (genesis_plan_range_t){begin,end};
     return true;
+}
+static bool append(genesis_boot_reservations_t *r, uint64_t begin, uint64_t end) {
+    return end <= LIMIT && append_range(r,begin,end);
 }
 static bool string_range(genesis_boot_snapshot_t s, uint32_t at, genesis_boot_reservations_t *r) {
     for (size_t i=0; i<GENESIS_BOOT_STRING_MAX; ++i) {
@@ -62,6 +66,14 @@ bool genesis_boot_reservations(genesis_boot_snapshot_t s, uint32_t info,
     if ((flags & (1u<<2)) && !string_range(s,le32(p+16),&next)) return false;
     if ((flags & (1u<<9)) && !string_range(s,le32(p+64),&next)) return false;
     if ((flags & (1u<<3)) && !modules(s,p,&next)) return false;
+    if (flags & (1u<<12)) {
+        genesis_fb_reservation_t fb;
+        if (!genesis_framebuffer_reservation(p,INFO_BYTES,&fb) ||
+            !append_range(&next,fb.begin,fb.end)) return false;
+        if (fb.palette_begin &&
+            (!view(s,fb.palette_begin,(size_t)(fb.palette_end-fb.palette_begin)) ||
+             !append(&next,fb.palette_begin,fb.palette_end))) return false;
+    }
     for (size_t i=0;i<next.count;++i) out->ranges[i]=next.ranges[i];
     for (size_t i=next.count;i<GENESIS_BOOT_RESERVATION_MAX;++i)
         out->ranges[i]=(genesis_plan_range_t){0,0};
