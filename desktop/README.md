@@ -110,3 +110,7 @@ cargo test --manifest-path desktop/core/Cargo.toml --locked --offline
 ```
 
 O primeiro alvo compila/roda o teste C e compila o objeto freestanding sem ligá-lo ao kernel. Três testes Rust novos, não executados nesta sessão. Rust/Cargo/QEMU indisponíveis; boot e execução real do desktop seguem não verificados. Consulte docs/ARCHITECTURE.md para os gates restantes.
+
+### Evidência do produtor C
+
+Na revisão 3589681b2af1bba5681edd2de06e3531781bc524, os cinco arquivos C/header/teste do produtor foram reconstruídos localmente e seus hashes Git de blob comparados com os arquivos remotos: todos coincidiram. GCC (cc) e Clang compilaram e executaram o teste com `-Wall -Wextra -Werror -std=c11 -fsanitize=undefined`; ambos imprimiram `Scheduler snapshot: OK`. Ambos também compilaram o objeto freestanding com as flags do Makefile, e `nm -u` não apontou símbolos indefinidos. Isso valida o produtor e o vetor binário esperado no host, não a interoperabilidade executada com Rust nem boot. Não foi feito checkout integral, nem executado o alvo make completo.
