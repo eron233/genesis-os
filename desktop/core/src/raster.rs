@@ -38,12 +38,16 @@ impl<'a> Surface<'a> {
     }
     /// Copy a tightly packed, opaque source; clipping preserves source coordinates.
     pub fn blit(&mut self, dest: Rect, source: &[u32]) -> Result<(), Error> {
+        self.blit_clipped(dest, source, self.bounds())
+    }
+    /// Copy only the intersection of destination, surface and damage clip.
+    pub fn blit_clipped(&mut self, dest: Rect, source: &[u32], clip: Rect) -> Result<(), Error> {
         let w = dest.width() as usize;
         let h = dest.height() as usize;
         if w > MAX_DIMENSION || h > MAX_DIMENSION { return Err(Error::Dimensions); }
         let required = w.checked_mul(h).ok_or(Error::Buffer)?;
         if source.len() != required { return Err(Error::Buffer); }
-        let Some(r) = self.bounds().intersection(dest) else { return Ok(()) };
+        let Some(r) = self.bounds().intersection(dest).and_then(|r| r.intersection(clip)) else { return Ok(()) };
         let sx = (i64::from(r.x()) - i64::from(dest.x())) as usize;
         let sy = (i64::from(r.y()) - i64::from(dest.y())) as usize;
         let n = r.width() as usize;

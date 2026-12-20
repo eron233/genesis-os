@@ -84,3 +84,18 @@ Os limites são escolhas iniciais, sujeitos a benchmarks e paginação. Nenhum d
 - As funções atuais filtram/ordenam snapshots a cada chamada, e formatam detalhes em strings; cache de linhas, invalidação e paginação serão necessários antes de medir desempenho.
 
 5 novos testes offscreen escritos para seleção, clipping, IDs, busca e barra de tarefas. Nesta sessão, a verificação local não encontrou rustc, Cargo, QEMU ou resolução DNS do GitHub. Nenhum teste Rust executado, nenhum binário ou screenshot produzido. Não alterar o boot nem promover para main antes de validar.
+
+## Sétima etapa: compositor experimental
+
+- `compositor`: composição opaca de buffers XRGB8888 em superfície persistente, ordem de janelas conforme cena, clipping e retângulo de dano limitado à tela. Movimentação, substituição de buffer/redimensionamento, foco, minimização, fechamento e mudança de área invalidam as regiões necessárias. Não há alpha, aceleração GPU, driver, decoração de janelas ou redimensionamento por gesto.
+- Orçamento inicial de 64 MiB de capacidade de buffers de clientes; não inclui saída, metadados, alocações temporárias ou memória externa. Cada janela usa um buffer integral. As alocações do chamador já ocorrem antes da admissão e ainda falta tratamento de OOM/paginação. Um único retângulo de dano pode redesenhar regiões intermediárias; não é benchmark.
+- Roteamento de eventos normalizados por hit-test e foco, atalhos para shell e captura simples do botão esquerdo. Coordenadas permanecem na tela; o controlador deve traduzir para coordenadas locais, entregar cancelamento de foco/captura, validar IDs e evitar reutilização prematura. Não há roteamento isolado por processos nem protocolo IPC.
+- `raster::blit_clipped` reutiliza a infraestrutura existente. Ao trocar a superfície, chamar `invalidate_all`; não misturar desenho externo entre quadros sem invalidação.
+- Demonstração host-only com dados sintéticos e saída PPM, reunindo dois painéis e barra de tarefas. A barra é desenhada após composição, não é ainda uma camada interativa do compositor. Para reproduzir:
+
+```sh
+cargo test --manifest-path desktop/core/Cargo.toml --locked --offline
+cargo run --manifest-path desktop/core/Cargo.toml --locked --offline --example offscreen -- /tmp/genesis-offscreen.ppm
+```
+
+Seis testes novos escritos, não executados. Nesta sessão a verificação direta constatou ausência de rustc, Cargo e QEMU, além de resolução DNS indisponível para github.com. Nenhuma imagem PPM, binário ou boot gerado. O compositor não integra a imagem do kernel. Próximo gate obrigatório: compilar/testar a biblioteca, rodar a demonstração e validar o boot existente antes da integração de drivers e serviços.

@@ -13,6 +13,7 @@ impl Scene {
         if count == 0 || count > MAX_WORKSPACES { return Err(Error::Workspace); }
         Ok(Self { windows: Vec::new(), active: 0, count, focus: None })
     }
+    pub fn window(&self, id: WindowId) -> Option<&Window> { self.windows.iter().find(|w| w.id == id) }
     pub fn active(&self) -> u8 { self.active }
     pub fn focused(&self) -> Option<WindowId> { self.focus }
     pub fn visible(&self) -> impl DoubleEndedIterator<Item=&Window> {
