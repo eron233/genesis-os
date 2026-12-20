@@ -110,3 +110,10 @@ test-memory-plan: | $(BUILD)
 	$(CC) -std=c11 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O2 -Ikernel/include -c kernel/src/memory_plan.c -o $(BUILD)/memory_plan.o
 	$(CC) -shared -fPIC -O2 -Ikernel/include kernel/src/memory_plan.c -o $(BUILD)/memory_plan.so
 	python3 tests/memory_plan_oracle.py ./$(BUILD)/memory_plan.so
+
+# Host-only Multiboot map inventory; no physical memory access.
+.PHONY: test-memory-inventory
+test-memory-inventory: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/memory_plan.c kernel/src/memory_inventory.c tests/test_memory_inventory.c -o $(BUILD)/test_memory_inventory
+	./$(BUILD)/test_memory_inventory
+	$(CC) $(CFLAGS) -c kernel/src/memory_inventory.c -o $(BUILD)/memory_inventory.o
