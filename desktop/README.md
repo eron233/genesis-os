@@ -47,3 +47,13 @@ As origens e licenças estão em [THIRD_PARTY.md](THIRD_PARTY.md).
 - `file_search`: ranking com limite de 256 resultados e limites de tamanho para entradas; evita armazenar todos os resultados intermediários. A classificação de nomes permanece uma heurística, não uma pesquisa linguística completa.
 
 Os novos modelos são Rust próprio do Gênesis, utilizando os algoritmos importados anteriormente. O limite das listagens em memória é 16.384 registros; paginação e tratamento de falhas de alocação devem ser implementados nos futuros adaptadores. A identidade de processo é um modelo, não uma garantia de segurança do kernel. IDs de arquivo e aplicativo não são permissões. O ambiente desta revisão não disponibiliza rustc, Cargo ou QEMU, e a resolução DNS do GitHub para checkout falhou; testes adicionados, não executados.
+
+## Terceira etapa: shell, preferências e contratos de serviços
+
+- `shell`: estados de minimização, restauração, foco e fechamento; capacidade de 1024 janelas. IDs devem vir do compositor e não ser reutilizados enquanto eventos antigos puderem chegar. Não há compositor ou desenho de janelas.
+- `notifications`: caixa local de até 128 mensagens, títulos até 256 bytes, corpos até 2048 bytes, leitura, descarte e modo silencioso (sem descartar histórico). A fila expulsa a mensagem mais antiga quando cheia; IDs são válidos apenas durante a vida da instância.
+- `preferences`: formato binário versionado de 10 bytes, validação de tema, alinhamento, escala 75–300%, modo silencioso, movimento reduzido e arquivos ocultos. Armazenamento físico e interface ainda ausentes.
+- `storage`: inventário de até 65.536 objetos únicos por volume, objeto e geração, sem dupla contagem de referências; rejeita conflito de tamanho e overflow. Mede bytes lógicos, não espaço físico ou espaço recuperável; sem varredura ou exclusão.
+- `services`: traits locais para VFS, snapshots de processos e armazenamento atômico de preferências. Adaptador de atualização de tarefas preserva estado diante de erro. Não são protocolo de IPC nem mecanismos de autorização; a implementação confiável do serviço deve aplicar permissões.
+
+Os limites são escolhas iniciais, sujeitos a benchmarks e paginação. Nenhum destes módulos acrescenta telemetria, acesso à rede ou dependências externas. 10 testes novos escritos, não executados. Nesta sessão foram verificadas a ausência de rustc/Cargo/QEMU e a falha de DNS para github.com no ambiente local. A compilação do kernel e o boot continuam pendentes; não promover para main.

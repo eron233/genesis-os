@@ -10,3 +10,6 @@ pub mod storage;
 pub mod explorer;
 pub mod processes;
 pub mod launcher;
+pub mod notifications;
+pub mod preferences;
+pub mod services;

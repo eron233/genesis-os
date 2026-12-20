@@ -37,3 +37,54 @@ mod tests {
         assert_eq!(usage, before);
     }
 }
+
+// Native inventory of unique file objects (not directory entries or disk blocks).
+// A trusted VFS must supply a stable identity per volume and scan generation.
+use alloc::collections::BTreeMap;
+pub const MAX_OBJECTS: usize = 65_536;
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct ObjectId { pub volume: u64, pub object: u64, pub generation: u64 }
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ScanError { Capacity, ConflictingSize, Overflow }
+#[derive(Default)]
+pub struct Inventory {
+    objects: BTreeMap<ObjectId, u64>,
+    usage: LogicalUsage,
+}
+impl Inventory {
+    /// Returns true for a new object, false for a duplicate reference (e.g. hard link).
+    pub fn add(&mut self, id: ObjectId, logical_bytes: u64) -> Result<bool, ScanError> {
+        if let Some(old) = self.objects.get(&id) {
+            return if *old == logical_bytes { Ok(false) } else { Err(ScanError::ConflictingSize) };
+        }
+        if self.objects.len() >= MAX_OBJECTS { return Err(ScanError::Capacity); }
+        let mut next = self.usage;
+        next.add_file(logical_bytes).map_err(|_| ScanError::Overflow)?;
+        self.objects.insert(id, logical_bytes);
+        self.usage = next;
+        Ok(true)
+    }
+    pub fn usage(&self) -> LogicalUsage { self.usage }
+}
+#[cfg(test)]
+mod inventory_tests {
+    use super::*;
+    fn id(volume: u64, object: u64) -> ObjectId { ObjectId { volume, object, generation: 1 } }
+    #[test]
+    fn dedup_is_per_volume_and_object() {
+        let mut i = Inventory::default();
+        assert_eq!(i.add(id(1,1), 10), Ok(true));
+        assert_eq!(i.add(id(1,1), 10), Ok(false));
+        assert_eq!(i.add(id(2,1), 20), Ok(true));
+        assert_eq!(i.usage(), LogicalUsage { files: 2, bytes: 30 });
+    }
+    #[test]
+    fn conflict_and_overflow_leave_inventory_unchanged() {
+        let mut i = Inventory::default();
+        i.add(id(1,1), u64::MAX).unwrap();
+        assert_eq!(i.add(id(1,1), 0), Err(ScanError::ConflictingSize));
+        assert_eq!(i.add(id(1,2), 1), Err(ScanError::Overflow));
+        assert_eq!(i.add(id(1,2), 0), Ok(true));
+        assert_eq!(i.usage(), LogicalUsage { files: 2, bytes: u64::MAX });
+    }
+}
