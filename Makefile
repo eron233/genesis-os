@@ -137,3 +137,9 @@ test-boot-framebuffer: test-boot-modules
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/boot_reservations.c kernel/src/framebuffer_reservation.c kernel/src/memory_inventory.c kernel/src/memory_plan.c tests/test_boot_framebuffer.c -o $(BUILD)/test_boot_framebuffer
 	./$(BUILD)/test_boot_framebuffer
 	$(CC) $(CFLAGS) -c kernel/src/framebuffer_reservation.c -o $(BUILD)/framebuffer_reservation.o
+
+.PHONY: test-page-leases
+test-page-leases: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/page_leases.c tests/test_page_leases.c -o $(BUILD)/test_page_leases
+	./$(BUILD)/test_page_leases
+	$(CC) $(CFLAGS) -c kernel/src/page_leases.c -o $(BUILD)/page_leases.o

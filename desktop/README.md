@@ -142,3 +142,9 @@ Validação local dos arquivos reconstruídos: GCC e Clang executaram tanto o te
 ## Décima terceira etapa: reserva de memória de vídeo
 
 Implementado validador de framebuffer Multiboot1 e conectado ao inventário experimental. GCC e Clang executaram o teste isolado do validador com AddressSanitizer e UndefinedBehaviorSanitizer e ambos passaram; objetos freestanding sem símbolos indefinidos. O teste de integração com o planejador foi escrito, ainda não executado nesta revisão inicial. O boot permanece inalterado. Rust, Cargo e QEMU não encontrados no PATH. Nenhum acesso ao hardware ou alocação de RAM física.
+
+## Décima quarta etapa: concessões de páginas e fechamento do teste de framebuffer
+
+Adicionado page_leases, alocador de metadados experimental com bitmap, identidade de proprietário e geração por concessão. Rejeita plano inconsistente, falta de capacidade, dono errado, dupla liberação e concessão antiga dentro da mesma instância. Teste local com GCC e Clang, AddressSanitizer e UndefinedBehaviorSanitizer: ambos passaram; ambos compilaram objetos freestanding sem símbolos indefinidos. Limite inicial de 256 concessões simultâneas; sem RAM física, autenticação, concorrência, limpeza ou integração ao boot.
+
+Fechada a pendência da etapa anterior: o teste de integração do framebuffer com o planejador passou com GCC e Clang e ambos os sanitizadores. Os nove arquivos do teste reconstruídos localmente correspondem aos hashes Git da revisão 6738314e724dfce1b65d6bda863570f44dd26a53, incluindo os três headers, o header de framebuffer, os quatro arquivos C e o teste. Nenhum checkout integral ou alvo Makefile completo executado. Rust, Cargo e QEMU não encontrados no PATH; github.com não resolve no ambiente de compilação. Não promover para main.
