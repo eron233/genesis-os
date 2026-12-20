@@ -189,3 +189,9 @@ test-paging-tree: test-paging-codec
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_tree.c kernel/src/paging_codec.c tests/test_paging_tree.c -o $(BUILD)/test_paging_tree
 	./$(BUILD)/test_paging_tree
 	$(CC) $(CFLAGS) -c kernel/src/paging_tree.c -o $(BUILD)/paging_tree.o
+
+.PHONY: test-paged-arena
+test-paged-arena: test-paging-tree test-page-arena
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_arena.c kernel/src/paging_tree.c kernel/src/paging_codec.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_arena.c -o $(BUILD)/test_paged_arena
+	./$(BUILD)/test_paged_arena
+	$(CC) $(CFLAGS) -c kernel/src/paged_arena.c -o $(BUILD)/paged_arena.o
