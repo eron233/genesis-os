@@ -1,8 +1,9 @@
 #include "boot_reservations.h"
+#include "memory_inventory.h"
 
 #define LIMIT (UINT64_C(1) << 30)
 #define INFO_BYTES 116u
-#define SUPPORTED ((1u<<0)|(1u<<1)|(1u<<2)|(1u<<6)|(1u<<9))
+#define SUPPORTED ((1u<<0)|(1u<<1)|(1u<<2)|(1u<<3)|(1u<<6)|(1u<<9))
 
 static const uint8_t *view(genesis_boot_snapshot_t s, uint64_t at, size_t n) {
     if (!s.bytes || !at || at < s.base || at >= LIMIT || n > LIMIT-at) return 0;
@@ -28,6 +29,21 @@ static bool string_range(genesis_boot_snapshot_t s, uint32_t at, genesis_boot_re
     }
     return false;
 }
+static bool modules(genesis_boot_snapshot_t s, const uint8_t *p, genesis_boot_reservations_t *r) {
+    const uint32_t count=le32(p+20), at=le32(p+24);
+    if (count > GENESIS_BOOT_MODULE_MAX) return false;
+    if (!count) return true;
+    const size_t bytes=(size_t)count*16u;
+    const uint8_t *table=view(s,at,bytes);
+    if (!table || !append(r,at,(uint64_t)at+bytes)) return false;
+    for (size_t i=0;i<count;++i) {
+        const uint8_t *m=table+16u*i;
+        const uint32_t begin=le32(m), end=le32(m+4), name=le32(m+8);
+        /* Payload is reserved by address; bytes are not read. */
+        if (!begin || !append(r,begin,end) || (name && !string_range(s,name,r))) return false;
+    }
+    return true;
+}
 bool genesis_boot_reservations(genesis_boot_snapshot_t s, uint32_t info,
     genesis_plan_range_t image, genesis_boot_reservations_t *out) {
     if (!out || !image.begin || image.begin % GENESIS_PLAN_PAGE || image.end % GENESIS_PLAN_PAGE ||
@@ -38,12 +54,31 @@ bool genesis_boot_reservations(genesis_boot_snapshot_t s, uint32_t info,
     if ((flags & ~SUPPORTED) || !(flags & (1u<<6))) return false;
     const uint32_t length = le32(p+44), address = le32(p+48);
     if (!length || length > 8192u || !view(s,address,length)) return false;
-    genesis_boot_reservations_t next = {0};
+    genesis_boot_reservations_t next;
+    next.count = 0;
     if (!append(&next,image.begin,image.end) ||
         !append(&next,info,(uint64_t)info+INFO_BYTES) ||
         !append(&next,address,(uint64_t)address+length)) return false;
     if ((flags & (1u<<2)) && !string_range(s,le32(p+16),&next)) return false;
     if ((flags & (1u<<9)) && !string_range(s,le32(p+64),&next)) return false;
-    *out = next;
+    if ((flags & (1u<<3)) && !modules(s,p,&next)) return false;
+    for (size_t i=0;i<next.count;++i) out->ranges[i]=next.ranges[i];
+    for (size_t i=next.count;i<GENESIS_BOOT_RESERVATION_MAX;++i)
+        out->ranges[i]=(genesis_plan_range_t){0,0};
+    out->count=next.count;
     return true;
+}
+bool genesis_boot_memory_plan(genesis_boot_snapshot_t s, uint32_t info,
+    genesis_plan_range_t image, genesis_plan_range_t window,
+    const genesis_plan_range_t *extra, size_t extra_count, genesis_memory_plan_t *out) {
+    if (!out || window.end > LIMIT || extra_count >= GENESIS_PLAN_MAX_RANGES || (extra_count && !extra)) return false;
+    genesis_boot_reservations_t r;
+    if (!genesis_boot_reservations(s,info,image,&r) ||
+        extra_count >= GENESIS_PLAN_MAX_RANGES-r.count) return false;
+    genesis_plan_range_t occupied[GENESIS_PLAN_MAX_RANGES];
+    for (size_t i=0;i<r.count;++i) occupied[i]=r.ranges[i];
+    for (size_t i=0;i<extra_count;++i) occupied[r.count+i]=extra[i];
+    const uint8_t *p=view(s,info,INFO_BYTES);
+    const uint32_t length=le32(p+44), address=le32(p+48);
+    return genesis_memory_inventory(out,view(s,address,length),length,window,occupied,r.count+extra_count);
 }
