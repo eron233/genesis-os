@@ -117,3 +117,10 @@ test-memory-inventory: | $(BUILD)
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/memory_plan.c kernel/src/memory_inventory.c tests/test_memory_inventory.c -o $(BUILD)/test_memory_inventory
 	./$(BUILD)/test_memory_inventory
 	$(CC) $(CFLAGS) -c kernel/src/memory_inventory.c -o $(BUILD)/memory_inventory.o
+
+# Host-only boot metadata reservation inventory, not linked into the kernel.
+.PHONY: test-boot-reservations
+test-boot-reservations: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/boot_reservations.c tests/test_boot_reservations.c -o $(BUILD)/test_boot_reservations
+	./$(BUILD)/test_boot_reservations
+	$(CC) $(CFLAGS) -c kernel/src/boot_reservations.c -o $(BUILD)/boot_reservations.o
