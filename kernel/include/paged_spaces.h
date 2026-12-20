@@ -1,8 +1,8 @@
 #ifndef GENESIS_PAGED_SPACES_H
 #define GENESIS_PAGED_SPACES_H
-#include "paging_tree.h"
+#include "paging_pool.h"
 #include "page_arena.h"
-#define GENESIS_PAGED_SPACES 4u
+#define GENESIS_PAGED_SPACES GENESIS_POOL_ROOTS
 /* Offline model. Caller owns table reservations, serializes all operations,
  * supplies unique epochs and keeps all buffers disjoint. Never bypass facade. */
 typedef struct { uint64_t epoch, id; } genesis_paged_id_t;
@@ -10,7 +10,7 @@ typedef struct { uint64_t id, va; genesis_page_lease_t lease; } genesis_paged_re
 typedef struct {
     genesis_page_arena_t arena;
     uint64_t epoch, next_id, ids[GENESIS_PAGED_SPACES];
-    genesis_paging_tree_t trees[GENESIS_PAGED_SPACES];
+    genesis_paging_pool_t tables;
     genesis_paged_record_t records[GENESIS_LEASE_MAX];
 } genesis_paged_spaces_t;
 bool genesis_paged_spaces_init(genesis_paged_spaces_t *s, const genesis_memory_plan_t *plan,

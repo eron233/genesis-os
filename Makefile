@@ -197,7 +197,13 @@ test-paged-arena: test-paging-tree test-page-arena
 	$(CC) $(CFLAGS) -c kernel/src/paged_arena.c -o $(BUILD)/paged_arena.o
 
 .PHONY: test-paged-spaces
-test-paged-spaces: test-paged-arena
-	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_spaces.c kernel/src/paging_tree.c kernel/src/paging_codec.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_spaces.c -o $(BUILD)/test_paged_spaces
+test-paged-spaces: test-paged-arena test-paging-pool
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_spaces.c kernel/src/paging_pool.c kernel/src/paging_codec.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_spaces.c -o $(BUILD)/test_paged_spaces
 	./$(BUILD)/test_paged_spaces
 	$(CC) $(CFLAGS) -c kernel/src/paged_spaces.c -o $(BUILD)/paged_spaces.o
+
+.PHONY: test-paging-pool
+test-paging-pool: test-paging-codec
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_pool.c kernel/src/paging_codec.c tests/test_paging_pool.c -o $(BUILD)/test_paging_pool
+	./$(BUILD)/test_paging_pool
+	$(CC) $(CFLAGS) -c kernel/src/paging_pool.c -o $(BUILD)/paging_pool.o
