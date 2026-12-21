@@ -219,3 +219,9 @@ test-paging-image: test-paging-pool
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_image.c kernel/src/paging_codec.c tests/test_paging_image.c -o $(BUILD)/test_paging_image
 	./$(BUILD)/test_paging_image
 	$(CC) $(CFLAGS) -c kernel/src/paging_image.c -o $(BUILD)/paging_image.o
+
+.PHONY: test-paged-snapshot
+test-paged-snapshot: test-paged-spaces test-paging-image
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_snapshot.c kernel/src/paged_spaces.c kernel/src/paging_pool.c kernel/src/paging_codec.c kernel/src/paging_image.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_snapshot.c -o $(BUILD)/test_paged_snapshot
+	./$(BUILD)/test_paged_snapshot
+	$(CC) $(CFLAGS) -c kernel/src/paged_snapshot.c -o $(BUILD)/paged_snapshot.o
