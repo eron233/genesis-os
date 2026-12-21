@@ -207,3 +207,9 @@ test-paging-pool: test-paging-codec
 	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_pool.c kernel/src/paging_codec.c tests/test_paging_pool.c -o $(BUILD)/test_paging_pool
 	./$(BUILD)/test_paging_pool
 	$(CC) $(CFLAGS) -c kernel/src/paging_pool.c -o $(BUILD)/paging_pool.o
+
+.PHONY: test-paging-caps
+test-paging-caps: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_caps.c tests/test_paging_caps.c -o $(BUILD)/test_paging_caps
+	./$(BUILD)/test_paging_caps
+	$(CC) $(CFLAGS) -c kernel/src/paging_caps.c -o $(BUILD)/paging_caps.o
