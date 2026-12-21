@@ -94,3 +94,134 @@ run: iso
 	qemu-system-x86_64 -machine accel=tcg -boot d -cdrom $(BUILD)/genesis.iso -m 256M -display none -serial stdio -monitor none -no-reboot
 clean:
 	rm -rf $(BUILD)
+
+# Host-side diagnostics bridge; not linked into the boot image.
+.PHONY: test-desktop-bridge
+test-desktop-bridge: | $(BUILD)
+	$(CC) -Wall -Wextra -Werror -std=c11 -Ikernel/include tests/test_scheduler_snapshot.c kernel/src/scheduler_snapshot.c kernel/src/scheduler.c -o $(BUILD)/test_scheduler_snapshot
+	./$(BUILD)/test_scheduler_snapshot
+	$(CC) $(CFLAGS) -c kernel/src/scheduler_snapshot.c -o $(BUILD)/scheduler_snapshot.o
+
+# Host-only planner, not linked into the boot image.
+.PHONY: test-memory-plan
+test-memory-plan: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/memory_plan.c tests/test_memory_plan.c -o $(BUILD)/test_memory_plan
+	./$(BUILD)/test_memory_plan
+	$(CC) -std=c11 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O2 -Ikernel/include -c kernel/src/memory_plan.c -o $(BUILD)/memory_plan.o
+	$(CC) -shared -fPIC -O2 -Ikernel/include kernel/src/memory_plan.c -o $(BUILD)/memory_plan.so
+	python3 tests/memory_plan_oracle.py ./$(BUILD)/memory_plan.so
+
+# Host-only Multiboot map inventory; no physical memory access.
+.PHONY: test-memory-inventory
+test-memory-inventory: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/memory_plan.c kernel/src/memory_inventory.c tests/test_memory_inventory.c -o $(BUILD)/test_memory_inventory
+	./$(BUILD)/test_memory_inventory
+	$(CC) $(CFLAGS) -c kernel/src/memory_inventory.c -o $(BUILD)/memory_inventory.o
+
+# Host-only boot metadata reservation inventory, not linked into the kernel.
+.PHONY: test-boot-reservations
+test-boot-reservations: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/boot_reservations.c kernel/src/framebuffer_reservation.c kernel/src/memory_inventory.c kernel/src/memory_plan.c tests/test_boot_reservations.c -o $(BUILD)/test_boot_reservations
+	./$(BUILD)/test_boot_reservations
+	$(CC) $(CFLAGS) -c kernel/src/boot_reservations.c -o $(BUILD)/boot_reservations.o
+
+.PHONY: test-boot-modules
+test-boot-modules: test-boot-reservations
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/boot_reservations.c kernel/src/framebuffer_reservation.c kernel/src/memory_inventory.c kernel/src/memory_plan.c tests/test_boot_modules.c -o $(BUILD)/test_boot_modules
+	./$(BUILD)/test_boot_modules
+
+.PHONY: test-boot-framebuffer
+test-boot-framebuffer: test-boot-modules
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/framebuffer_reservation.c tests/test_framebuffer_reservation.c -o $(BUILD)/test_framebuffer_reservation
+	./$(BUILD)/test_framebuffer_reservation
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/boot_reservations.c kernel/src/framebuffer_reservation.c kernel/src/memory_inventory.c kernel/src/memory_plan.c tests/test_boot_framebuffer.c -o $(BUILD)/test_boot_framebuffer
+	./$(BUILD)/test_boot_framebuffer
+	$(CC) $(CFLAGS) -c kernel/src/framebuffer_reservation.c -o $(BUILD)/framebuffer_reservation.o
+
+.PHONY: test-page-leases
+test-page-leases: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/page_leases.c tests/test_page_leases.c -o $(BUILD)/test_page_leases
+	./$(BUILD)/test_page_leases
+	$(CC) $(CFLAGS) -c kernel/src/page_leases.c -o $(BUILD)/page_leases.o
+
+.PHONY: test-page-lifecycle
+test-page-lifecycle: test-page-leases test-boot-framebuffer
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/page_leases.c kernel/src/boot_reservations.c kernel/src/memory_inventory.c kernel/src/memory_plan.c kernel/src/framebuffer_reservation.c tests/test_page_lifecycle.c -o $(BUILD)/test_page_lifecycle
+	./$(BUILD)/test_page_lifecycle
+
+.PHONY: test-page-arena
+test-page-arena: test-page-leases
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/page_arena.c kernel/src/page_leases.c tests/test_page_arena.c -o $(BUILD)/test_page_arena
+	./$(BUILD)/test_page_arena
+	$(CC) $(CFLAGS) -c kernel/src/page_arena.c -o $(BUILD)/page_arena.o
+
+.PHONY: test-page-arena-sync
+test-page-arena-sync: test-page-arena
+	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/page_arena_sync.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_page_arena_sync.c -o $(BUILD)/test_page_arena_sync
+	timeout 30 ./$(BUILD)/test_page_arena_sync
+	$(CC) $(CFLAGS) -c kernel/src/page_arena_sync.c -o $(BUILD)/page_arena_sync.o
+
+.PHONY: test-vm-model
+test-vm-model: test-page-arena-sync
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_model.c -o $(BUILD)/test_vm_model
+	./$(BUILD)/test_vm_model
+	$(CC) $(CFLAGS) -c kernel/src/vm_model.c -o $(BUILD)/vm_model.o
+
+.PHONY: test-vm-sync
+test-vm-sync: test-vm-model
+	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/vm_sync.c kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_sync.c -o $(BUILD)/test_vm_sync
+	timeout 30 ./$(BUILD)/test_vm_sync
+	$(CC) $(CFLAGS) -c kernel/src/vm_sync.c -o $(BUILD)/vm_sync.o
+
+.PHONY: test-vm-lifecycle-sync
+test-vm-lifecycle-sync: test-vm-sync
+	$(CC) -std=c11 -Wall -Wextra -Werror -pthread -Ikernel/include kernel/src/vm_sync.c kernel/src/vm_model.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_vm_lifecycle_sync.c -o $(BUILD)/test_vm_lifecycle_sync
+	timeout 30 ./$(BUILD)/test_vm_lifecycle_sync
+
+.PHONY: test-paging-codec
+test-paging-codec: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_codec.c tests/test_paging_codec.c -o $(BUILD)/test_paging_codec
+	./$(BUILD)/test_paging_codec
+	$(CC) $(CFLAGS) -c kernel/src/paging_codec.c -o $(BUILD)/paging_codec.o
+
+.PHONY: test-paging-tree
+test-paging-tree: test-paging-codec
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_tree.c kernel/src/paging_codec.c tests/test_paging_tree.c -o $(BUILD)/test_paging_tree
+	./$(BUILD)/test_paging_tree
+	$(CC) $(CFLAGS) -c kernel/src/paging_tree.c -o $(BUILD)/paging_tree.o
+
+.PHONY: test-paged-arena
+test-paged-arena: test-paging-tree test-page-arena
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_arena.c kernel/src/paging_tree.c kernel/src/paging_codec.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_arena.c -o $(BUILD)/test_paged_arena
+	./$(BUILD)/test_paged_arena
+	$(CC) $(CFLAGS) -c kernel/src/paged_arena.c -o $(BUILD)/paged_arena.o
+
+.PHONY: test-paged-spaces
+test-paged-spaces: test-paged-arena test-paging-pool
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_spaces.c kernel/src/paging_pool.c kernel/src/paging_codec.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_spaces.c -o $(BUILD)/test_paged_spaces
+	./$(BUILD)/test_paged_spaces
+	$(CC) $(CFLAGS) -c kernel/src/paged_spaces.c -o $(BUILD)/paged_spaces.o
+
+.PHONY: test-paging-pool
+test-paging-pool: test-paging-codec
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_pool.c kernel/src/paging_codec.c tests/test_paging_pool.c -o $(BUILD)/test_paging_pool
+	./$(BUILD)/test_paging_pool
+	$(CC) $(CFLAGS) -c kernel/src/paging_pool.c -o $(BUILD)/paging_pool.o
+
+.PHONY: test-paging-caps
+test-paging-caps: | $(BUILD)
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_caps.c tests/test_paging_caps.c -o $(BUILD)/test_paging_caps
+	./$(BUILD)/test_paging_caps
+	$(CC) $(CFLAGS) -c kernel/src/paging_caps.c -o $(BUILD)/paging_caps.o
+
+.PHONY: test-paging-image
+test-paging-image: test-paging-pool
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paging_image.c kernel/src/paging_codec.c tests/test_paging_image.c -o $(BUILD)/test_paging_image
+	./$(BUILD)/test_paging_image
+	$(CC) $(CFLAGS) -c kernel/src/paging_image.c -o $(BUILD)/paging_image.o
+
+.PHONY: test-paged-snapshot
+test-paged-snapshot: test-paged-spaces test-paging-image
+	$(CC) -std=c11 -Wall -Wextra -Werror -Ikernel/include kernel/src/paged_snapshot.c kernel/src/paged_spaces.c kernel/src/paging_pool.c kernel/src/paging_codec.c kernel/src/paging_image.c kernel/src/page_arena.c kernel/src/page_leases.c tests/test_paged_snapshot.c -o $(BUILD)/test_paged_snapshot
+	./$(BUILD)/test_paged_snapshot
+	$(CC) $(CFLAGS) -c kernel/src/paged_snapshot.c -o $(BUILD)/paged_snapshot.o

@@ -63,3 +63,7 @@ de precisão do relógio. Não use essa configuração em uma máquina física.
 imagem do núcleo contra os segmentos do ELF e os limites do prefixo Multiboot1
 e do mapa de memória lidos no boot. O teste não autoriza reutilizar
 a memória de dispositivos, do firmware ou do carregador.
+
+## Desktop experimental
+
+A primeira importação de algoritmos portáveis e modelos de desktop está em [desktop/README.md](desktop/README.md). A biblioteca não integra o boot nem oferece aplicativos funcionais; a validação é pendente nesta revisão.
